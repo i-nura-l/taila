@@ -66,7 +66,7 @@ async function aiListing(req: Request, env: Env): Promise<Response> {
   const o = out as { response?: string; choices?: { message?: { content?: string } }[] };
   const text = String(o.response ?? o.choices?.[0]?.message?.content ?? '');
   const m = text.match(/\{[\s\S]*\}/);
-  if (!m) return json({ error: 'ai_unavailable', reason: 'no_json:' + text.slice(0, 120) }, 503);
+  if (!m) return json({ error: 'ai_unavailable', reason: 'no_json:' + (text || JSON.stringify(out)).slice(0, 300) }, 503);
   try {
     const r = JSON.parse(m[0]) as Record<string, unknown>;
     const clip = (v: unknown, n: number) => String(v ?? '').trim().slice(0, n);
