@@ -189,6 +189,8 @@ textarea.input { min-height: 96px; resize: vertical; }
 .shop-tools { display: flex; align-items: center; gap: 10px; padding-top: 14px; }
 .shop-tools .scroller { flex: 1; min-width: 0; }
 .shop-tools select { min-height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--white); padding: 0 10px; flex: none; }
+/* phones: sizes get the full width, sorting sits above them on the right */
+@media (max-width: 639px) { .shop-tools { flex-wrap: wrap; } .shop-tools .scroller { order: 2; flex-basis: 100%; } .shop-tools select { margin-left: auto; } }
 .about { margin: 28px 0 8px; padding: 22px; border-radius: var(--r-lg); background: var(--white); border: 1px solid var(--line); display: grid; gap: 14px; }
 .about dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 0.94rem; }
 .about dt { color: var(--muted); }
