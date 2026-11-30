@@ -151,6 +151,7 @@ async function load(): Promise<void> {
     const avail = data.product.variants.filter((v) => v.qty > 0);
     if (!chosen && avail.length === 1) chosen = avail[0];
     draw();
+    rpc('track_view', { p_shop_id: data.shop.id, p_product_id: data.product.id }).catch(() => { /* never disturb the page */ });
   } catch (e) {
     app.innerHTML = emptyBox(errText(e), '', `<button class="btn small" id="retry" type="button">${esc(t('retry'))}</button>`);
   }

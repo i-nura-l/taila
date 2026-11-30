@@ -1,32 +1,39 @@
 ---
-// "Wardrobe": announced now, built in the next stage (items picked up through TAILA land here).
+// "Wardrobe": every item a signed-in shopper owns. Items picked up through TAILA land here
+// by themselves; own clothes are added with a photo. Guests see what it is and how to start.
 import Base from '../layouts/Base.astro';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
 
 <Base title="Гардероб — TAILA" nav="wardrobe">
-  <div class="wrap">
+  <div class="wrap" style="padding-bottom:40px">
     <div class="pagehead">
       <h1 data-t="wr.h">Ваш гардероб</h1>
-      <p data-t="wr.p">Скоро здесь будет вся ваша одежда: вещи, которые вы забрали через TAILA, появятся сами, а свои можно добавить с фото.</p>
+      <p data-t="wr.p2">Вся ваша одежда в одном месте: вещи, забранные через TAILA, появляются сами, свои можно добавить с фото.</p>
     </div>
-    <div class="soon">
-      <article>
-        <h3 data-t="wr.1.h">Всё в одном месте</h3>
-        <p data-t="wr.1.p">Фото, размер, цвет и магазин каждой вещи. Удобно вспомнить, что у вас уже есть.</p>
-        <span class="when" data-t="soon.s1">Скоро</span>
-      </article>
-      <article>
-        <h3 data-t="wr.2.h">Образы из своих вещей</h3>
-        <p data-t="wr.2.p">Соберите комплект и сохраните его, чтобы не думать утром, что надеть.</p>
-        <span class="when" data-t="soon.s2">Позже</span>
-      </article>
-      <article>
-        <h3 data-t="wr.3.h">Подсказки стилиста</h3>
-        <p data-t="wr.3.p">TAILA подскажет, что подойдёт к вашей вещи — из вашего гардероба и из магазинов рядом в вашем размере.</p>
-        <span class="when" data-t="soon.s2">Позже</span>
-      </article>
+    <div id="app"><p class="muted" data-t="loading">Загрузка…</p></div>
+    <div id="intro" hidden>
+      <div class="soon">
+        <article>
+          <h3 data-t="wr.1.h">Всё в одном месте</h3>
+          <p data-t="wr.1.p">Фото, размер, цвет и магазин каждой вещи. Удобно вспомнить, что у вас уже есть.</p>
+          <span class="when" data-t="wr.now">Уже работает</span>
+        </article>
+        <article>
+          <h3 data-t="wr.2.h">Образы из своих вещей</h3>
+          <p data-t="wr.2.p">Соберите комплект и сохраните его, чтобы не думать утром, что надеть.</p>
+          <span class="when" data-t="soon.s2">Позже</span>
+        </article>
+        <article>
+          <h3 data-t="wr.3.h">Подсказки стилиста</h3>
+          <p data-t="wr.3.p">TAILA подскажет, что подойдёт к вашей вещи — из вашего гардероба и из магазинов рядом в вашем размере.</p>
+          <span class="when" data-t="soon.s2">Позже</span>
+        </article>
+      </div>
+      <a class="btn" href={`${base}my/`} data-t="wr.signin">Войти, чтобы вести гардероб</a>
     </div>
-    <a class="btn" href={base} data-t="wr.cta">Найти вещь своего размера</a>
   </div>
+  <script>
+    import '../scripts/wardrobe.ts';
+  </script>
 </Base>

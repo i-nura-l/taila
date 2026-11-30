@@ -152,6 +152,7 @@ async function load(): Promise<void> {
     try { saved = localStorage.getItem(SIZE_KEY) || ''; } catch { /* private mode */ }
     if (saved && data.products.some((p) => inStock(p).includes(saved))) size = saved;
     draw();
+    rpc('track_view', { p_shop_id: data.shop.id }).catch(() => { /* counting must never disturb the page */ });
   } catch (e) {
     app.innerHTML = `<div class="wrap">${emptyBox(errText(e), '', `<button class="btn small" id="retry" type="button">${esc(t('retry'))}</button>`)}</div>`;
   }

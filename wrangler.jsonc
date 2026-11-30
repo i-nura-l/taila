@@ -1,10 +1,17 @@
 // Cloudflare Workers config.
 // Static files (folder dist) are served directly and for free. worker/index.ts runs only
-// for addresses that are not a file: short shop links (taila.page/aiym) and /api/*.
+// for addresses that are not a file: short shop links (taila.page/aiym) and /api/ai/listing.
 {
   "name": "taila",
   "main": "./worker/index.ts",
   "compatibility_date": "2026-11-30",
+  // Workers AI for the listing helper (free daily allowance; requests fail, never bill, when used up).
+  "ai": { "binding": "AI" },
+  // Public values (the publishable key is meant for browsers).
+  "vars": {
+    "SUPABASE_URL": "https://ssewcrbyowphbrdjzucf.supabase.co",
+    "SUPABASE_KEY": "sb_publishable_L-q4iT8q8MmOfBn-mqgWYw_tyxsZb4u"
+  },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

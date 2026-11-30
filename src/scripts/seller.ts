@@ -11,6 +11,12 @@ type ShopRow = { id: string; slug: string; name: string; kind: string; descripti
 type VariantRow = { id: string; size: string; color: string; sort: number; quantity: number };
 type ProductRow = { id: string; title: string; description: string | null; category: string; price: number; old_price: number | null; photos: string[]; is_active: boolean; collection: string | null; variants: VariantRow[] };
 type ResRow = { id: string; code: string; status: string; product_title: string; size: string; color: string; price: number; customer_name: string; customer_phone: string; note: string | null; expires_at: string; created_at: string };
+type Stats = {
+  days: number; shop_views: number; item_views: number; by_day: { day: string; views: number }[];
+  reservations: { total: number; picked_up: number; expired: number; cancelled: number; active: number };
+  top_items: { id: string; title: string; views: number; reservations: number }[];
+  city_sizes: { group: string; size: string; n: number; your_items: number }[];
+};
 type Draft = { id: string | null; title: string; description: string; category: string; price: string; old_price: string; photos: string[]; is_active: boolean; collection: string; variants: { size: string; color: string; quantity: number }[] };
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -19,7 +25,8 @@ const here = `${location.origin}${BASE}seller/`;
 
 let shops: ShopRow[] = [];
 let shop: ShopRow | null = null;
-let tab: 'res' | 'prod' | 'shop' = 'res';
+let tab: 'res' | 'prod' | 'stats' | 'shop' = 'res';
+let stats: Stats | null = null;
 let products: ProductRow[] = [];
 let reservations: ResRow[] = [];
 let draft: Draft | null = null;
@@ -174,9 +181,9 @@ function drawDash(): void {
       <a class="btn small ghost" href="${esc(link)}" target="_blank" rel="noopener">${esc(t('d.link.open'))}</a></div>
     <p class="hint">${esc(t('d.link.hint'))}</p>
     <div class="tabs" role="tablist">
-      ${(['res', 'prod', 'shop'] as const).map((k) => `<button class="tab" role="tab" data-tab="${k}" aria-selected="${tab === k}">${esc(t(`tab.${k}`))}${k === 'res' && news ? ` <span class="badge warn">${news}</span>` : ''}</button>`).join('')}
+      ${(['res', 'prod', 'stats', 'shop'] as const).map((k) => `<button class="tab" role="tab" data-tab="${k}" aria-selected="${tab === k}">${esc(t(`tab.${k}`))}${k === 'res' && news ? ` <span class="badge warn">${news}</span>` : ''}</button>`).join('')}
     </div>
-    <div id="body">${tab === 'res' ? resHtml() : tab === 'prod' ? prodHtml() : shopHtml()}</div>
+    <div id="body">${tab === 'res' ? resHtml() : tab === 'prod' ? prodHtml() : tab === 'stats' ? statsHtml() : shopHtml()}</div>
   </div>`;
 }
 
@@ -219,6 +226,34 @@ function prodHtml(): string {
         <span class="stepper"><button type="button" data-step="-1" data-variant="${v.id}" aria-label="−">−</button><output>${v.quantity}</output><button type="button" data-step="1" data-variant="${v.id}" aria-label="+">+</button></span></div>`).join('')}
       <button class="btn small ghost" style="margin-top:10px" data-edit="${p.id}" type="button">${esc(t('p.edit'))}</button>
     </div></div>`).join('')}</div>`;
+}
+
+/** Seller dashboard: last 30 days. Numbers only, no shopper names. */
+function statsHtml(): string {
+  if (!stats) return `<p class="muted" style="margin-top:16px">${esc(t('loading'))}</p>`;
+  const s = stats;
+  const r = s.reservations;
+  const done = r.picked_up + r.expired + r.cancelled;
+  const rate = done ? Math.round((r.picked_up / done) * 100) : 0;
+  const kpi = (n: string | number, label: string) => `<div class="kpi"><b>${esc(n)}</b><span>${esc(label)}</span></div>`;
+  // views per day as a small bar chart (last 30 days, empty days shown as gaps)
+  const byDay = new Map(s.by_day.map((d) => [d.day, d.views]));
+  const days = Array.from({ length: s.days }, (_, i) => new Date(Date.now() - (s.days - 1 - i) * 864e5).toISOString().slice(0, 10));
+  const max = Math.max(1, ...days.map((d) => byDay.get(d) || 0));
+  const bars = days.map((d, i) => { const v = byDay.get(d) || 0; const h = Math.round((v / max) * 60); return `<rect x="${i * 10}" y="${64 - h}" width="7" height="${Math.max(h, 1)}" rx="2"><title>${d}: ${v}</title></rect>`; }).join('');
+  return `<div class="panel">
+      <h3>${esc(t('st.h', { n: s.days }))}</h3>
+      <div class="kpis">${kpi(s.shop_views + s.item_views, t('st.views'))}${kpi(r.total, t('st.res'))}${kpi(r.picked_up, t('st.picked'))}${kpi(done ? `${rate}%` : '—', t('st.rate'))}</div>
+      <svg class="bars" viewBox="0 0 ${s.days * 10} 66" preserveAspectRatio="none" role="img" aria-label="${esc(t('st.byday'))}">${bars}</svg>
+      <p class="hint">${esc(t('st.byday'))}</p>
+    </div>
+    <div class="panel"><h3>${esc(t('st.top'))}</h3>
+      ${s.top_items.length ? s.top_items.map((i) => `<div class="row"><div class="grow"><b>${esc(i.title)}</b></div><div class="small muted" style="text-align:right">${esc(t('st.item', { v: i.views, r: i.reservations }))}</div></div>`).join('') : `<p class="muted small" style="margin-top:8px">${esc(t('st.none'))}</p>`}
+    </div>
+    <div class="panel"><h3>${esc(t('st.sizes'))}</h3><p class="hint">${esc(t('st.sizes.p'))}</p>
+      ${s.city_sizes.length ? s.city_sizes.map((z) => `<div class="row"><div class="grow"><span class="tag mini">${esc(z.size)}</span> <span class="small muted">${esc(t(`sg.${z.group}`))}</span></div>
+        <div class="small" style="text-align:right">${esc(t('st.demand', { n: z.n }))}<br>${z.your_items ? `<span class="muted">${esc(t('st.yours', { n: z.your_items }))}</span>` : `<b style="color:var(--warn)">${esc(t('st.gap'))}</b>`}</div></div>`).join('') : `<p class="muted small" style="margin-top:8px">${esc(t('st.none'))}</p>`}
+    </div>`;
 }
 
 function shopHtml(): string {
@@ -293,6 +328,7 @@ function drawEditor(): void {
         ${d.photos.map((ph, i) => `<div class="slot"><img src="${esc(photoUrl(ph, 's'))}" alt=""><button type="button" data-rmphoto="${i}" aria-label="×">×</button></div>`).join('')}
         ${d.photos.length < 4 ? `<label class="add" aria-label="+">+<input type="file" id="e-file" accept="image/*" multiple hidden></label>` : ''}
       </div>
+      ${d.photos.length && !d.photos[0].startsWith('demo/') ? `<button class="btn small ghost" style="margin-top:10px" id="e-ai" type="button">${esc(t('ai.btn'))}</button><p class="hint">${esc(t('ai.hint'))}</p>` : ''}
       ${field(t('e.title'), `<input class="input" id="e-title" maxlength="80" value="${esc(d.title)}">`)}
       ${field(t('e.cat'), `<select class="input" id="e-cat">${options(CATEGORIES, d.category, (c) => t(`cat.${c}`))}</select>`)}
       ${field(t('e.col'), `<input class="input" id="e-col" maxlength="30" list="e-cols" value="${esc(d.collection)}" placeholder="${esc(t('e.col.ph'))}"><datalist id="e-cols">${[...new Set(products.map((p) => p.collection).filter(Boolean))].map((c) => `<option value="${esc(c as string)}">`).join('')}</datalist>`, esc(t('e.col.hint')))}
@@ -391,6 +427,33 @@ async function setShopImage(column: 'cover_photo' | 'logo_photo', file: File | n
   drawDash();
 }
 
+/** AI listing helper: suggests title, category and description from the first photo.
+ *  It only fills empty fields (and the category); the seller always checks before saving. */
+async function fillFromPhoto(btn: HTMLButtonElement): Promise<void> {
+  if (!draft) return;
+  readEditor();
+  btn.disabled = true;
+  btn.textContent = t('ai.wait');
+  try {
+    const token = (await sb.auth.getSession()).data.session?.access_token || '';
+    const res = await fetch(`${BASE}api/ai/listing`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ photo: draft.photos[0] }),
+    });
+    const r = await res.json().catch(() => ({ error: 'ai_unavailable' }));
+    if (!res.ok || r.error) throw new Error(r.error || 'ai_unavailable');
+    if (!draft.title && r.title) draft.title = r.title;
+    if (r.category) draft.category = r.category;
+    if (!draft.description && (r.description || r.color)) draft.description = [r.description, r.color ? `${t('e.color')}: ${r.color}.` : ''].filter(Boolean).join(' ');
+    drawEditor();
+    toast(t('ai.done'));
+  } catch {
+    toast(t('ai.fail'));
+    btn.disabled = false;
+    btn.textContent = t('ai.btn');
+  }
+}
+
 async function saveDraft(): Promise<void> {
   if (!draft || !shop) return;
   readEditor();
@@ -450,6 +513,8 @@ document.addEventListener('click', async (ev) => {
 
     // inside the editor
     if (hit('#e-close')) { closeEditor(); return; }
+    const ai = hit<HTMLButtonElement>('#e-ai');
+    if (ai && draft) { await fillFromPhoto(ai); return; }
     if (draft) {
       const quick = hit('[data-quick]');
       if (quick) { readEditor(); const s = quick.dataset.quick!; if (!draft.variants.some((v) => v.size === s && !v.color)) draft.variants.push({ size: s, color: '', quantity: 1 }); drawEditor(); return; }
@@ -533,7 +598,7 @@ document.addEventListener('change', (ev) => {
   if (el.name === 's-tpl') { const h = el.closest('.field')?.querySelector('.hint'); if (h) h.textContent = t(`tpl.${el.value}.p`); }
   if (el.id === 'switch') {
     shop = shops.find((s) => s.id === el.value) || shop;
-    inviteLink = ''; members = 0;
+    inviteLink = ''; members = 0; stats = null;
     try { localStorage.setItem('taila_shop', shop!.id); } catch { /* ignore */ }
     void refresh(true);
   }
@@ -545,6 +610,7 @@ async function refresh(force = false): Promise<void> {
   try {
     if (tab === 'res' || force) await loadReservations();
     if (tab === 'prod' || force) await loadProducts();
+    if (tab === 'stats') stats = check(await sb.rpc('shop_stats', { p_shop_id: shop.id, p_days: 30 })) as Stats;
     if (tab === 'shop') {
       const row = check(await sb.from('shop_private').select('telegram_chat_id').eq('shop_id', shop.id).maybeSingle()) as { telegram_chat_id: number | null } | null;
       telegramOn = !!row?.telegram_chat_id;

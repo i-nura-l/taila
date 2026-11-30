@@ -107,6 +107,8 @@ document.addEventListener('click', (ev) => {
     state.sg = same ? '' : g; state.size = same ? '' : s;
     // Remember the size so shop pages open already filtered to it.
     try { if (state.size) localStorage.setItem('taila_size', state.size); else localStorage.removeItem('taila_size'); } catch { /* private mode */ }
+    // City-wide size demand for sellers' dashboards (no personal data).
+    if (state.size) rpc('track_size', { p_size: state.size, p_group: state.sg || 'clothes' }).catch(() => { /* ignore */ });
   } else if (el.dataset.group) {
     const key = el.dataset.group as 'district' | 'category';
     const v = el.dataset.value || '';
