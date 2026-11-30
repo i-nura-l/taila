@@ -1,12 +1,12 @@
-# Builds the site on every push and publishes a test copy to the gh-pages branch.
-# Production (taila.page) will be built by Cloudflare Pages from the same code.
+# Checks that the site builds on every push and reports page sizes.
+# Production (taila.page) is built and served by Cloudflare Workers (wrangler.jsonc).
 name: Build
 on:
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: build
   cancel-in-progress: true
@@ -19,31 +19,9 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
-      - name: Choose the site address
-        # With a CNAME file the site lives at the root of that domain (taila.page);
-        # without it, at <user>.github.io/<repo>/.
-        run: |
-          if [ -f CNAME ]; then
-            echo "SITE_BASE=/" >> "$GITHUB_ENV"
-            echo "SITE_URL=https://$(tr -d '[:space:]' < CNAME)" >> "$GITHUB_ENV"
-          else
-            echo "SITE_BASE=/${GITHUB_REPOSITORY#*/}/" >> "$GITHUB_ENV"
-            echo "SITE_URL=https://${GITHUB_REPOSITORY_OWNER}.github.io" >> "$GITHUB_ENV"
-          fi
       - run: npm run build
-      - run: if [ -f CNAME ]; then cp CNAME dist/CNAME; fi
       - name: Report JavaScript and page sizes
         run: |
           echo "Largest files in the build:"
           find dist -type f \( -name '*.js' -o -name '*.html' -o -name '*.css' \) -printf '%s %p\n' | sort -rn | head -15
           npm ls astro @supabase/supabase-js --depth=0 || true
-      - name: Publish test build to the gh-pages branch
-        run: |
-          cd dist
-          touch .nojekyll
-          git init -q -b gh-pages
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -qm "Test build of ${GITHUB_SHA::7}"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gh-pages

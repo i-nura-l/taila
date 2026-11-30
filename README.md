@@ -41,14 +41,14 @@ npm run dev        # http://localhost:4321
 
 ## Deploy
 
-- Test build: every push to `main` is built by GitHub Actions and published to the
-  `gh-pages` branch.
-- Production: Cloudflare Pages, build command `npm run build`, output folder `dist`,
-  no environment variables needed. Then attach `taila.page`.
+- Production: Cloudflare Workers (static assets), Worker `taila`, connected to this repo.
+  Every push to `main` is built (`npm run build`) and deployed (`npx wrangler deploy`,
+  settings in `wrangler.jsonc`). Custom domains: taila.page and www.taila.page.
+- GitHub Actions only checks that the site builds and reports page sizes.
 
 ## Known temporary choices
 
 - Photos are in Supabase Storage for now; move to Cloudflare R2 before real traffic
   (`photoUrl` in `src/lib/api.ts` and `addPhotos` in `src/scripts/seller.ts` are the only places to change).
-- Shop links use `?s=`; pretty links (`taila.page/<shop>`) come with Cloudflare.
+- Shop links use `?s=`; pretty links (`taila.page/<shop>`) are possible now that Cloudflare serves the site.
 - Demo shops are marked `is_demo`. Remove them with `delete from shops where is_demo;`.
