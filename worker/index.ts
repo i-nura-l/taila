@@ -1,7 +1,8 @@
 // TAILA edge worker. Pages are static files served by Cloudflare for free; this code
-// runs only for addresses that are not a file:
+// runs for addresses that are not a file, and first for /shop/ and /item/ (see wrangler.jsonc):
 //   /<shop>               short shop links (taila.page/aiym) -> the shop page
 //   POST /api/ai/listing  AI listing helper: a product photo -> title, category, colour, description
+//   /shop/, /item/ and short links, when a link-preview robot asks: the real title, text and photo
 // Anything else gets our own 404 page.
 interface Env {
   ASSETS: { fetch: (req: Request) => Promise<Response> };
@@ -9,6 +10,9 @@ interface Env {
   SUPABASE_URL: string;
   SUPABASE_KEY: string;
 }
+// Cloudflare's HTML rewriter (a Workers built-in; typed loosely to avoid an extra package).
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+declare const HTMLRewriter: any;
 
 const SHOP_PATH = /^\/([a-z0-9][a-z0-9-]{1,38}[a-z0-9])\/?$/;
 const CATEGORIES = ['dress', 'outerwear', 'top', 'bottom', 'shoes', 'kids', 'national', 'accessory', 'other'];
@@ -51,7 +55,8 @@ async function aiListing(req: Request, env: Env): Promise<Response> {
 {"title": "название на русском, 2-6 слов, без бренда, если его не видно",
  "category": одно из ${JSON.stringify(CATEGORIES)},
  "color": "основной цвет одним-двумя словами по-русски",
- "description": "1-2 коротких предложения по-русски: ткань или фактура, фасон, длина. Только то, что видно на фото."}`;
+ "description": "1-2 коротких предложения по-русски: ткань или фактура, фасон, длина. Только то, что видно на фото."}
+Если на фото нет одежды, обуви или аксессуара, верни {"title": ""}.`;
   let out: unknown;
   try {
     out = await env.AI.run(VISION_MODEL, {
@@ -72,6 +77,7 @@ async function aiListing(req: Request, env: Env): Promise<Response> {
   if (!m) return json({ error: 'ai_unavailable', reason: 'no_json:' + (text || JSON.stringify(out)).slice(0, 300) }, 503);
   try {
     const r = JSON.parse(m[0]) as Record<string, unknown>;
+    if (!String(r.title ?? '').trim()) return json({ error: 'not_clothing' }, 422);
     const clip = (v: unknown, n: number) => String(v ?? '').trim().slice(0, n);
     return json({
       title: clip(r.title, 80),
@@ -84,17 +90,56 @@ async function aiListing(req: Request, env: Env): Promise<Response> {
   }
 }
 
+
+// Robots that build link previews. People never get the rewritten page, so their speed is unchanged.
+const PREVIEW_BOT = /TelegramBot|WhatsApp|facebookexternalhit|Facebot|Instagram|Twitterbot|Slackbot|Discordbot|vkShare|LinkedInBot|Viber|SkypeUriPreview|Googlebot|bingbot|YandexBot/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+type Preview = { title: string; description: string; image: string | null };
+
+async function withPreview(page: Response, url: URL, env: Env, shop: string | null, item: string | null): Promise<Response> {
+  if (!page.ok || (!shop && !item)) return page;
+  let pv: Preview | null = null;
+  try {
+    const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/link_preview`, {
+      method: 'POST',
+      headers: { apikey: env.SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_shop: shop, p_item: item }),
+      cf: { cacheTtl: 300 },
+    } as RequestInit);
+    if (r.ok) pv = (await r.json()) as Preview | null;
+  } catch { /* keep the generic preview */ }
+  if (!pv) return page;
+  const img = !pv.image || pv.image.startsWith('demo/')
+    ? new URL('/icon-512.png', url).href // previews cannot show SVG drawings
+    : `${env.SUPABASE_URL}/storage/v1/object/public/product-photos/${pv.image}`;
+  const set = (attr: string, value: string) => ({ element(el: { setAttribute(n: string, v: string): void }) { el.setAttribute(attr, value); } });
+  return new HTMLRewriter()
+    .on('title', { element(el: { setInnerContent(c: string): void }) { el.setInnerContent(pv!.title); } })
+    .on('meta[property="og:title"]', set('content', pv.title))
+    .on('meta[property="og:description"]', set('content', pv.description))
+    .on('meta[name="description"]', set('content', pv.description))
+    .on('meta[property="og:image"]', set('content', img))
+    .transform(page);
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     if (url.pathname === '/api/ai/listing') return aiListing(req, env);
+    const bot = PREVIEW_BOT.test(req.headers.get('User-Agent') || '');
     const m = url.pathname.match(SHOP_PATH);
     if (m && (req.method === 'GET' || req.method === 'HEAD')) {
       // Serve the shop page; its script reads the shop address from the path.
       const page = await env.ASSETS.fetch(new Request(new URL('/shop/', url).toString(), req));
-      if (page.ok) return page;
+      if (page.ok) return bot ? withPreview(page, url, env, m[1], null) : page;
     }
     const res = await env.ASSETS.fetch(req);
+    if (bot && res.ok && /^\/(shop|item)\/?$/.test(url.pathname)) {
+      const id = url.searchParams.get('id') || '';
+      return url.pathname.startsWith('/item')
+        ? withPreview(res, url, env, null, UUID.test(id) ? id : null)
+        : withPreview(res, url, env, url.searchParams.get('s'), null);
+    }
     if (res.status !== 404) return res;
     // Not a file and not a shop: our own 404 page, with the right status.
     const nf = await env.ASSETS.fetch(new Request(new URL('/404', url).toString()));

@@ -18,6 +18,9 @@
     // No not_found_handling here: an address that is not a file goes to the worker,
     // which serves short shop links and otherwise our own 404 page.
     // /seller and /seller/ both open seller/index.html.
-    "html_handling": "auto-trailing-slash"
+    "html_handling": "auto-trailing-slash",
+    // Shop and item pages go through the worker first, so link previews in Telegram
+    // and WhatsApp show the real shop or item. People still get the plain static page.
+    "run_worker_first": ["/shop/*", "/item/*"]
   }
 }

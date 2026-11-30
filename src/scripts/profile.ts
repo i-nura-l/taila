@@ -6,6 +6,7 @@ import { rpc, esc, savedTokens, saveToken, toast, $, BASE } from '../lib/api';
 import { t } from '../i18n';
 import { slip, card, emptyBox, errText, type Reservation } from '../lib/ui';
 import { favs, setFavs, wireFavs } from '../lib/favs';
+import { canInstall, install, onInstallChange } from '../lib/pwa';
 
 type Card = { id: string; title: string; price: number; old_price: number | null; photo: string | null; photo2: string | null; shop_name: string; sizes: string[] };
 type Alert = { variant_id: string; product_id: string; title: string; size: string; color: string; shop_name: string; in_stock: boolean; notified_at: string | null };
@@ -35,6 +36,7 @@ function drawAccount(note = ''): void {
       <p class="error" id="err" hidden></p>
       <button class="btn block" style="margin-top:14px" type="submit">${esc(t(signUp ? 's.signup' : 's.signin'))}</button>
     </form>
+    ${!signUp ? `<a class="small" style="display:block;margin-top:10px;text-align:center" href="${esc(BASE)}reset/">${esc(t('pw.link'))}</a>` : ''}
     ${GOOGLE_SIGN_IN ? `<button class="btn ghost block" style="margin-top:10px" id="google" type="button">${esc(t('s.google'))}</button>` : ''}
     <button class="btn ghost block" style="margin-top:10px" id="mode" type="button">${esc(t(signUp ? 's.to_in' : 's.to_up'))}</button>`;
 }
@@ -148,3 +150,12 @@ sb.auth.onAuthStateChange((_event, session) => {
   email = session?.user.email ?? '';
   setTimeout(() => void render(), 0);
 });
+
+// ---------- install as an app ----------
+const installBtn = document.querySelector<HTMLButtonElement>('#install');
+if (installBtn) {
+  onInstallChange(() => { installBtn.hidden = !canInstall(); });
+  installBtn.addEventListener('click', async () => {
+    if (!(await install())) toast(t('pwa.ios'), 8000);
+  });
+}

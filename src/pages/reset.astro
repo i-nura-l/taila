@@ -1,0 +1,18 @@
+---
+// Password reset for shoppers and sellers.
+// Step 1: enter the email, we send a link. Step 2: the link opens this page again
+// with a one-time sign-in, and the person sets a new password.
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Новый пароль — TAILA" nav="profile">
+  <div class="wrap narrow" style="padding-bottom:40px">
+    <div class="pagehead">
+      <h1 data-t="pw.h">Восстановить пароль</h1>
+    </div>
+    <section id="app" class="panel"><p class="muted" data-t="loading">Загрузка…</p></section>
+  </div>
+  <script>
+    import '../scripts/reset.ts';
+  </script>
+</Base>

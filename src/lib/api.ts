@@ -87,7 +87,7 @@ export function $<T extends HTMLElement = HTMLElement>(sel: string, root: Parent
 }
 
 let toastTimer = 0;
-export function toast(text: string): void {
+export function toast(text: string, ms = 2600): void {
   let el = document.querySelector<HTMLElement>('.toast');
   if (!el) {
     el = document.createElement('div');
@@ -98,7 +98,7 @@ export function toast(text: string): void {
   el.textContent = text;
   el.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => { el!.hidden = true; }, 2600);
+  toastTimer = window.setTimeout(() => { el!.hidden = true; }, ms);
 }
 
 /** Phone number as digits for wa.me links: "0555 12 34 56" -> "996555123456". */

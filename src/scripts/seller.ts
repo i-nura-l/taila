@@ -87,6 +87,7 @@ function drawAuth(note = ''): void {
         <p class="error" id="err" hidden></p>
         <button class="btn block" style="margin-top:16px" type="submit">${esc(t(authMode === 'in' ? 's.signin' : 's.signup'))}</button>
       </form>
+      ${authMode === 'in' ? `<a class="small" style="display:block;margin-top:10px;text-align:center" href="${esc(BASE)}reset/">${esc(t('pw.link'))}</a>` : ''}
       ${GOOGLE_SIGN_IN ? `<button class="btn ghost block" style="margin-top:10px" id="google" type="button">${esc(t('s.google'))}</button>` : ''}
       <button class="btn ghost block" style="margin-top:10px" id="mode" type="button">${esc(t(authMode === 'in' ? 's.to_up' : 's.to_in'))}</button>
     </div>
@@ -447,8 +448,8 @@ async function fillFromPhoto(btn: HTMLButtonElement): Promise<void> {
     if (!draft.description && (r.description || r.color)) draft.description = [r.description, r.color ? `${t('e.color')}: ${r.color}.` : ''].filter(Boolean).join(' ');
     drawEditor();
     toast(t('ai.done'));
-  } catch {
-    toast(t('ai.fail'));
+  } catch (e) {
+    toast(t((e as Error).message === 'not_clothing' ? 'ai.notcloth' : 'ai.fail'));
     btn.disabled = false;
     btn.textContent = t('ai.btn');
   }
