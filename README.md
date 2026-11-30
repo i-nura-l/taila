@@ -17,7 +17,7 @@ stock was last confirmed, and a reserve button.
 | `src/lib/api.ts`, `src/lib/ui.ts` | Shared helpers (database calls, product card, reservation slip) |
 | `src/i18n.ts` | All interface text, Russian and Kyrgyz |
 | `supabase/migrations/` | The database: tables, row-level security, functions |
-| `supabase/functions/telegram-webhook/` | Telegram bot webhook (not deployed yet) |
+| `supabase/functions/telegram-webhook/` | Telegram bot webhook (deployed 30 Nov 2026, verify_jwt off) |
 
 ## Run it on your computer
 

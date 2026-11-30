@@ -1,7 +1,8 @@
-// Telegram webhook (NOT deployed yet): when a seller opens the bot link from the
-// cabinet and presses Start, this ties their Telegram chat to their shop.
+// Telegram webhook: when a seller opens the bot link from the cabinet and presses
+// Start, this ties their Telegram chat to their shop.
 // Needs three secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET (any long random
 // text, also given to Telegram in setWebhook), and the built-in service role key.
+// Deployed without JWT checks: Telegram cannot send one, so the secret header is the check.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 Deno.serve(async (req) => {
