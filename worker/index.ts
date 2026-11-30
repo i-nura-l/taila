@@ -59,13 +59,14 @@ async function aiListing(req: Request, env: Env): Promise<Response> {
       max_tokens: 300,
       temperature: 0.2,
     });
-  } catch {
-    return json({ error: 'ai_unavailable' }, 503);
+  } catch (e) {
+    // The reason helps us fix model changes; it never contains user data.
+    return json({ error: 'ai_unavailable', reason: String((e as Error)?.message || e).slice(0, 200) }, 503);
   }
   const o = out as { response?: string; choices?: { message?: { content?: string } }[] };
   const text = String(o.response ?? o.choices?.[0]?.message?.content ?? '');
   const m = text.match(/\{[\s\S]*\}/);
-  if (!m) return json({ error: 'ai_unavailable' }, 503);
+  if (!m) return json({ error: 'ai_unavailable', reason: 'no_json:' + text.slice(0, 120) }, 503);
   try {
     const r = JSON.parse(m[0]) as Record<string, unknown>;
     const clip = (v: unknown, n: number) => String(v ?? '').trim().slice(0, n);
@@ -76,7 +77,7 @@ async function aiListing(req: Request, env: Env): Promise<Response> {
       description: clip(r.description, 600),
     });
   } catch {
-    return json({ error: 'ai_unavailable' }, 503);
+    return json({ error: 'ai_unavailable', reason: 'bad_json' }, 503);
   }
 }
 
