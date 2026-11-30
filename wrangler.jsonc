@@ -8,8 +8,8 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    // Unknown addresses get our own 404 page (src/pages/404.astro).
-    "not_found_handling": "404-page",
+    // No not_found_handling here: an address that is not a file goes to the worker,
+    // which serves short shop links and otherwise our own 404 page.
     // /seller and /seller/ both open seller/index.html.
     "html_handling": "auto-trailing-slash"
   }

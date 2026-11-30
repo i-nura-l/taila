@@ -18,6 +18,10 @@ export default {
       const page = await env.ASSETS.fetch(new Request(new URL('/shop/', url).toString(), req));
       if (page.ok) return page;
     }
-    return env.ASSETS.fetch(req);
+    const res = await env.ASSETS.fetch(req);
+    if (res.status !== 404) return res;
+    // Not a file and not a shop: our own 404 page, with the right status.
+    const nf = await env.ASSETS.fetch(new Request(new URL('/404', url).toString()));
+    return new Response(nf.body, { status: 404, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
   },
 };
