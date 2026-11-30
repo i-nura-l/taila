@@ -5,13 +5,13 @@ import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_KEY, PHOTO_BUCKET, GOOGLE_SIGN_IN } from '../config';
 import { BASE, esc, money, photoUrl, toast, sortSizes, waNumber, $ } from '../lib/api';
 import { t } from '../i18n';
-import { CATEGORIES, DISTRICTS, KINDS, statusBadge, when, errText, emptyBox, shopUrl } from '../lib/ui';
+import { CATEGORIES, DISTRICTS, KINDS, BRAND_COLORS, TEMPLATES, statusBadge, when, errText, emptyBox, shopUrl } from '../lib/ui';
 
-type ShopRow = { id: string; slug: string; name: string; kind: string; description: string | null; district: string | null; address: string | null; phone: string | null; whatsapp: string | null; instagram: string | null; working_hours: string | null; hold_hours: number; is_published: boolean; is_demo: boolean };
+type ShopRow = { id: string; slug: string; name: string; kind: string; description: string | null; district: string | null; address: string | null; phone: string | null; whatsapp: string | null; instagram: string | null; working_hours: string | null; hold_hours: number; is_published: boolean; is_demo: boolean; template: string; brand_color: string; tagline: string | null; cover_photo: string | null; logo_photo: string | null };
 type VariantRow = { id: string; size: string; color: string; sort: number; quantity: number };
-type ProductRow = { id: string; title: string; description: string | null; category: string; price: number; old_price: number | null; photos: string[]; is_active: boolean; variants: VariantRow[] };
+type ProductRow = { id: string; title: string; description: string | null; category: string; price: number; old_price: number | null; photos: string[]; is_active: boolean; collection: string | null; variants: VariantRow[] };
 type ResRow = { id: string; code: string; status: string; product_title: string; size: string; color: string; price: number; customer_name: string; customer_phone: string; note: string | null; expires_at: string; created_at: string };
-type Draft = { id: string | null; title: string; description: string; category: string; price: string; old_price: string; photos: string[]; is_active: boolean; variants: { size: string; color: string; quantity: number }[] };
+type Draft = { id: string | null; title: string; description: string; category: string; price: string; old_price: string; photos: string[]; is_active: boolean; collection: string; variants: { size: string; color: string; quantity: number }[] };
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 const app = $('#app');
@@ -148,7 +148,7 @@ async function loadReservations(): Promise<void> {
 async function loadProducts(): Promise<void> {
   if (!shop) return;
   const rows = check(await sb.from('products')
-    .select('id,title,description,category,price,old_price,photos,is_active,product_variants(id,size,color,sort,stock(quantity))')
+    .select('id,title,description,category,price,old_price,photos,is_active,collection,product_variants(id,size,color,sort,stock(quantity))')
     .eq('shop_id', shop.id).order('created_at', { ascending: false })) as any[];
   products = rows.map((p) => ({
     ...p,
@@ -223,7 +223,32 @@ function prodHtml(): string {
 
 function shopHtml(): string {
   const s = shop!;
+  const tplPrev: Record<string, string> = {
+    atelier: '<i style="height:22px;background:var(--purple)"></i><i style="height:12px"></i>',
+    boutique: '<i style="height:30px;background:var(--plum)"></i><i style="height:6px"></i>',
+    bazaar: '<i style="height:10px;background:var(--purple)"></i><i style="height:26px"></i>',
+  };
   return `<form id="shopform" class="panel" novalidate>
+    <h3>${esc(t('br.h'))}</h3>
+    <p class="hint" style="margin-top:4px">${esc(t('br.p'))} <a href="${esc(shopUrl(s.slug))}" target="_blank" rel="noopener">${esc(t('br.view'))}</a></p>
+    <div class="field"><span>${esc(t('br.tpl'))}</span><div class="tpl" role="radiogroup">
+      ${TEMPLATES.map((k) => `<label><input type="radio" name="s-tpl" value="${k}"${(s.template || 'atelier') === k ? ' checked' : ''}><span class="mini-prev">${tplPrev[k]}</span>${esc(t(`tpl.${k}`))}</label>`).join('')}
+    </div><span class="hint" style="font-weight:400">${esc(t(`tpl.${s.template || 'atelier'}.p`))}</span></div>
+    <div class="field"><span>${esc(t('br.color'))}</span><div class="swatches" role="radiogroup">
+      ${BRAND_COLORS.map((c) => `<label style="background:${c}" title="${c}"><input type="radio" name="s-color" value="${c}"${(s.brand_color || '#644c7d') === c ? ' checked' : ''} aria-label="${c}"></label>`).join('')}
+    </div></div>
+    ${field(t('br.tagline'), `<input class="input" id="s-tagline" maxlength="80" value="${esc(s.tagline || '')}" placeholder="${esc(t('br.tagline.ph'))}">`)}
+    <div class="field"><span>${esc(t('br.cover'))}</span><div class="imgpick">
+      <img class="prev" src="${esc(photoUrl(s.cover_photo, 's'))}" alt="" width="96" height="60">
+      <label class="btn small ghost">${esc(t(s.cover_photo ? 'br.change' : 'br.upload'))}<input type="file" id="s-cover" accept="image/*" hidden></label>
+      ${s.cover_photo ? `<button class="btn small ghost" type="button" data-clearimg="cover_photo">${esc(t('br.remove'))}</button>` : ''}
+    </div><span class="hint" style="font-weight:400">${esc(t('br.cover.hint'))}</span></div>
+    <div class="field"><span>${esc(t('br.logo'))}</span><div class="imgpick">
+      <img class="prev round" src="${esc(photoUrl(s.logo_photo, 's'))}" alt="" width="60" height="60">
+      <label class="btn small ghost">${esc(t(s.logo_photo ? 'br.change' : 'br.upload'))}<input type="file" id="s-logo" accept="image/*" hidden></label>
+      ${s.logo_photo ? `<button class="btn small ghost" type="button" data-clearimg="logo_photo">${esc(t('br.remove'))}</button>` : ''}
+    </div></div>
+    <h3 style="margin-top:24px">${esc(t('br.info'))}</h3>
     ${field(t('o.name'), `<input class="input" id="s-name" maxlength="60" value="${esc(s.name)}">`)}
     ${field(t('sh.desc'), `<textarea class="input" id="s-desc" maxlength="600">${esc(s.description || '')}</textarea>`)}
     ${field(t('o.kind'), `<select class="input" id="s-kind">${options(KINDS, s.kind, (k) => t(`kind.${k}`))}</select>`)}
@@ -270,6 +295,7 @@ function drawEditor(): void {
       </div>
       ${field(t('e.title'), `<input class="input" id="e-title" maxlength="80" value="${esc(d.title)}">`)}
       ${field(t('e.cat'), `<select class="input" id="e-cat">${options(CATEGORIES, d.category, (c) => t(`cat.${c}`))}</select>`)}
+      ${field(t('e.col'), `<input class="input" id="e-col" maxlength="30" list="e-cols" value="${esc(d.collection)}" placeholder="${esc(t('e.col.ph'))}"><datalist id="e-cols">${[...new Set(products.map((p) => p.collection).filter(Boolean))].map((c) => `<option value="${esc(c as string)}">`).join('')}</datalist>`, esc(t('e.col.hint')))}
       ${field(t('e.price'), `<input class="input" id="e-price" inputmode="numeric" maxlength="8" value="${esc(d.price)}">`)}
       ${field(t('e.old'), `<input class="input" id="e-old" inputmode="numeric" maxlength="8" value="${esc(d.old_price)}">`)}
       ${field(t('e.desc'), `<textarea class="input" id="e-desc" maxlength="1000">${esc(d.description)}</textarea>`)}
@@ -292,7 +318,7 @@ function drawEditor(): void {
 /** Copy what is typed in the editor back into the draft before redrawing. */
 function readEditor(): void {
   if (!draft || !$('#editor')) return;
-  draft.title = val('#e-title'); draft.category = val('#e-cat'); draft.price = val('#e-price');
+  draft.title = val('#e-title'); draft.category = val('#e-cat'); draft.price = val('#e-price'); draft.collection = val('#e-col');
   draft.old_price = val('#e-old'); draft.description = val('#e-desc');
   draft.is_active = ($('#e-active') as HTMLInputElement).checked;
   document.querySelectorAll<HTMLElement>('#e-variants .vrow').forEach((row) => {
@@ -305,8 +331,8 @@ function readEditor(): void {
 
 function openEditor(p?: ProductRow): void {
   draft = p
-    ? { id: p.id, title: p.title, description: p.description || '', category: p.category, price: String(p.price), old_price: p.old_price ? String(p.old_price) : '', photos: [...p.photos], is_active: p.is_active, variants: p.variants.map((v) => ({ size: v.size, color: v.color, quantity: v.quantity })) }
-    : { id: null, title: '', description: '', category: 'dress', price: '', old_price: '', photos: [], is_active: true, variants: [] };
+    ? { id: p.id, title: p.title, description: p.description || '', category: p.category, price: String(p.price), old_price: p.old_price ? String(p.old_price) : '', photos: [...p.photos], is_active: p.is_active, collection: p.collection || '', variants: p.variants.map((v) => ({ size: v.size, color: v.color, quantity: v.quantity })) }
+    : { id: null, title: '', description: '', category: 'dress', price: '', old_price: '', photos: [], is_active: true, collection: '', variants: [] };
   drawEditor();
 }
 function closeEditor(): void { draft = null; $('#sheet')?.remove(); }
@@ -327,25 +353,42 @@ async function shrink(file: File, max: number): Promise<Blob> {
   return blob;
 }
 
+/** Upload one picture in two sizes (large + 400 px) into the shop's folder; returns the large one's path. */
+async function uploadImage(file: File, max = 1200): Promise<string> {
+  if (!shop) throw new Error('photo');
+  const key = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);
+  const large = await shrink(file, max);
+  const small = await shrink(file, 400);
+  const ext = large.type === 'image/webp' ? 'webp' : 'jpg';
+  const path = `${shop.id}/${key}_l.${ext}`;
+  const store = sb.storage.from(PHOTO_BUCKET);
+  const up1 = await store.upload(path, large, { contentType: large.type, cacheControl: '31536000' });
+  const up2 = await store.upload(path.replace('_l.', '_s.'), small, { contentType: small.type, cacheControl: '31536000' });
+  if (up1.error || up2.error) throw up1.error || up2.error;
+  return path;
+}
+
 async function addPhotos(files: FileList): Promise<void> {
   if (!draft || !shop) return;
   readEditor();
   toast(t('e.uploading'));
   for (const file of Array.from(files).slice(0, 4 - draft.photos.length)) {
-    try {
-      const key = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);
-      const large = await shrink(file, 1200);
-      const small = await shrink(file, 400);
-      const ext = large.type === 'image/webp' ? 'webp' : 'jpg';
-      const path = `${shop.id}/${key}_l.${ext}`;
-      const store = sb.storage.from(PHOTO_BUCKET);
-      const up1 = await store.upload(path, large, { contentType: large.type, cacheControl: '31536000' });
-      const up2 = await store.upload(path.replace('_l.', '_s.'), small, { contentType: small.type, cacheControl: '31536000' });
-      if (up1.error || up2.error) throw up1.error || up2.error;
-      draft.photos.push(path);
-    } catch { toast(t('e.err.photo')); }
+    try { draft.photos.push(await uploadImage(file)); } catch { toast(t('e.err.photo')); }
   }
   drawEditor();
+}
+
+/** Cover (wide, 1600 px) or logo (square, 400 px): uploaded and saved straight away. */
+async function setShopImage(column: 'cover_photo' | 'logo_photo', file: File | null): Promise<void> {
+  if (!shop) return;
+  try {
+    if (file) toast(t('e.uploading'));
+    const path = file ? await uploadImage(file, column === 'cover_photo' ? 1600 : 400) : null;
+    check(await sb.from('shops').update({ [column]: path }).eq('id', shop.id));
+    shop[column] = path;
+    toast(t('sh.saved'));
+  } catch (e) { fail(e); }
+  drawDash();
 }
 
 async function saveDraft(): Promise<void> {
@@ -362,7 +405,7 @@ async function saveDraft(): Promise<void> {
   const btn = $('#editor button[type=submit]') as HTMLButtonElement;
   btn.disabled = true;
   try {
-    check(await sb.rpc('save_product', { p_shop_id: shop.id, p_product: { id: draft.id, title: draft.title, description: draft.description, category: draft.category, price, old_price: old, photos: draft.photos, is_active: draft.is_active, variants } }));
+    check(await sb.rpc('save_product', { p_shop_id: shop.id, p_product: { id: draft.id, title: draft.title, description: draft.description, category: draft.category, price, old_price: old, photos: draft.photos, is_active: draft.is_active, collection: draft.collection, variants } }));
     closeEditor();
     toast(t('e.saved'));
     await loadProducts();
@@ -430,6 +473,8 @@ document.addEventListener('click', async (ev) => {
         closeEditor(); toast(t('e.deleted')); await loadProducts(); drawDash(); return;
       }
     }
+    const clear = hit('[data-clearimg]');
+    if (clear && shop) { await setShopImage(clear.dataset.clearimg as 'cover_photo' | 'logo_photo', null); return; }
     if (hit('#inv') && shop) {
       const code = check(await sb.rpc('create_shop_invite', { p_shop_id: shop.id })) as string;
       inviteLink = `${here}?invite=${code}`;
@@ -466,7 +511,7 @@ document.addEventListener('submit', async (ev) => {
       return;
     }
     if (form.id === 'shopform' && shop) {
-      const patch = { name: val('#s-name'), description: val('#s-desc') || null, kind: val('#s-kind'), district: val('#s-district') || null, address: val('#s-address') || null, phone: val('#s-phone') || null, whatsapp: val('#s-wa') || null, instagram: val('#s-ig').replace(/^@/, '') || null, working_hours: val('#s-hours') || null, hold_hours: Number(val('#s-hold')), is_published: ($('#s-pub') as HTMLInputElement).checked };
+      const patch = { name: val('#s-name'), description: val('#s-desc') || null, kind: val('#s-kind'), district: val('#s-district') || null, address: val('#s-address') || null, phone: val('#s-phone') || null, whatsapp: val('#s-wa') || null, instagram: val('#s-ig').replace(/^@/, '') || null, working_hours: val('#s-hours') || null, hold_hours: Number(val('#s-hold')), is_published: ($('#s-pub') as HTMLInputElement).checked, template: (document.querySelector<HTMLInputElement>('input[name=s-tpl]:checked')?.value || 'atelier'), brand_color: (document.querySelector<HTMLInputElement>('input[name=s-color]:checked')?.value || '#644c7d'), tagline: val('#s-tagline') || null };
       check(await sb.from('shops').update(patch).eq('id', shop.id));
       Object.assign(shop, patch);
       toast(t('sh.saved'));
@@ -483,6 +528,9 @@ document.addEventListener('input', (ev) => {
 document.addEventListener('change', (ev) => {
   const el = ev.target as HTMLInputElement;
   if (el.id === 'e-file' && el.files?.length) void addPhotos(el.files);
+  if (el.id === 's-cover' && el.files?.[0]) void setShopImage('cover_photo', el.files[0]);
+  if (el.id === 's-logo' && el.files?.[0]) void setShopImage('logo_photo', el.files[0]);
+  if (el.name === 's-tpl') { const h = el.closest('.field')?.querySelector('.hint'); if (h) h.textContent = t(`tpl.${el.value}.p`); }
   if (el.id === 'switch') {
     shop = shops.find((s) => s.id === el.value) || shop;
     inviteLink = ''; members = 0;

@@ -12,7 +12,20 @@ export type Shop = {
   city: string; district: string | null; address: string | null; phone: string | null;
   whatsapp: string | null; instagram: string | null; working_hours: string | null;
   hold_hours: number; is_demo: boolean;
+  template?: 'atelier' | 'boutique' | 'bazaar'; brand_color?: string; tagline?: string | null;
+  cover_photo?: string | null; logo_photo?: string | null;
 };
+
+/** Colours a seller can pick for their shop. All are dark enough for white text on them. */
+export const BRAND_COLORS = ['#644c7d', '#7a4b8c', '#8c2f39', '#a3472a', '#8a5a1c', '#2f5d3a', '#1f5c6b', '#2b3a67', '#3d3d45'];
+export const TEMPLATES = ['atelier', 'boutique', 'bazaar'] as const;
+
+/** A shop's logo, or its first letter in a stitched circle when there is no logo. */
+export function monogram(name: string, logo?: string | null): string {
+  return logo
+    ? `<span class="mono"><img src="${esc(photoUrl(logo, 's'))}" alt="" width="64" height="64"></span>`
+    : `<span class="mono" aria-hidden="true">${esc((name.trim()[0] || 'T').toUpperCase())}</span>`;
+}
 export type Variant = { id: string; size: string; color: string; qty: number; confirmed_at: string };
 export type Reservation = {
   token: string; code: string; status: string; title: string; size: string; color: string;
@@ -23,13 +36,16 @@ export type Reservation = {
 export const shopUrl = (slug: string) => `${BASE}shop/?s=${encodeURIComponent(slug)}`;
 export const itemUrl = (id: string) => `${BASE}item/?id=${encodeURIComponent(id)}`;
 
-/** One product tile. Fixed 3:4 box so the page does not jump while photos load. */
-export function card(p: { id: string; title: string; price: number; old_price?: number | null; photo?: string | null; sizes: string[]; sub?: string }): string {
+/** One product tile. Fixed box so the page does not jump while photos load.
+ *  A second photo shows on hover (mouse only); "New" and "−20%" flags sit on the photo. */
+export function card(p: { id: string; title: string; price: number; old_price?: number | null; photo?: string | null; photo2?: string | null; sizes: string[]; sub?: string; isNew?: boolean }): string {
   const sizes = sortSizes(p.sizes);
   const shown = sizes.slice(0, 5).map((s) => `<span class="tag mini">${esc(s)}</span>`).join('');
   const more = sizes.length > 5 ? `<span class="tag mini">+${sizes.length - 5}</span>` : '';
+  const off = p.old_price && p.old_price > p.price ? Math.round((1 - p.price / p.old_price) * 100) : 0;
+  const flags = [p.isNew ? `<span class="flag">${esc(t('flag.new'))}</span>` : '', off >= 5 ? `<span class="flag sale">−${off}%</span>` : ''].join('');
   return `<a class="card" href="${itemUrl(p.id)}">
-    <div class="ph"><img src="${esc(photoUrl(p.photo, 's'))}" alt="" width="300" height="400" loading="lazy" decoding="async"></div>
+    <div class="ph"><img src="${esc(photoUrl(p.photo, 's'))}" alt="" width="300" height="400" loading="lazy" decoding="async">${p.photo2 ? `<img class="alt" src="${esc(photoUrl(p.photo2, 's'))}" alt="" width="300" height="400" loading="lazy" decoding="async">` : ''}${flags ? `<div class="flags">${flags}</div>` : ''}</div>
     <div class="t">${esc(p.title)}</div>
     <div class="p">${money(p.price)}${p.old_price ? `<s>${money(p.old_price)}</s>` : ''}</div>
     ${p.sub ? `<div class="s">${esc(p.sub)}</div>` : ''}

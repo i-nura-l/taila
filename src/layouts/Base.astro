@@ -1,16 +1,34 @@
 ---
-// The frame around every page: head tags, top bar, footer.
+// The frame around every page: head tags, top bar, bottom menu (phones), footer.
 import '../styles/global.css';
 
+type Section = 'home' | 'shops' | 'wardrobe' | 'looks' | 'profile' | 'none';
 interface Props {
   title: string;
   description?: string;
+  /** Which menu item is active on this page. */
+  nav?: Section;
 }
 const {
   title,
   description = 'TAILA — страницы магазинов одежды Бишкека: размеры в наличии сегодня и бронь до поездки.',
+  nav = 'none',
 } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+
+// The five sections of the app. Icons are simple line drawings so they stay tiny.
+const menu: { id: Section; href: string; t: string; label: string; icon: string }[] = [
+  { id: 'home', href: base, t: 'nav.home', label: 'Главная',
+    icon: '<path d="M4 10.5 12 4l8 6.5V20H14v-5h-4v5H4z"/>' },
+  { id: 'shops', href: `${base}shops/`, t: 'nav.shops', label: 'Магазины',
+    icon: '<path d="M4 9h16l-1.2-4H5.2zM5 9v11h14V9M9 20v-6h6v6"/>' },
+  { id: 'wardrobe', href: `${base}wardrobe/`, t: 'nav.wardrobe', label: 'Гардероб',
+    icon: '<path d="M12 6a2 2 0 1 1 2 2c-1 0-2 .6-2 1.6V10m0 0 8.4 6.3c.8.6.4 1.7-.6 1.7H4.2c-1 0-1.4-1.1-.6-1.7z"/>' },
+  { id: 'looks', href: `${base}looks/`, t: 'nav.looks', label: 'Образы',
+    icon: '<rect x="4" y="4" width="7" height="9" rx="1.5"/><rect x="13" y="4" width="7" height="5" rx="1.5"/><rect x="13" y="11" width="7" height="9" rx="1.5"/><rect x="4" y="15" width="7" height="5" rx="1.5"/>' },
+  { id: 'profile', href: `${base}my/`, t: 'nav.profile', label: 'Профиль',
+    icon: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>' },
+];
 ---
 
 <!doctype html>
@@ -20,7 +38,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#4a3561" />
+    <meta name="theme-color" content="#3f2a55" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={new URL(`${base}icon-512.png`, Astro.site).href} />
@@ -43,10 +61,14 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     <header class="top">
       <div class="wrap">
         <a class="logo" href={base} aria-label="TAILA">
-          <img src={`${base}logo.webp`} alt="taila" width="54" height="38" />
+          <img src={`${base}logo.webp`} alt="taila" width="51" height="36" />
         </a>
-        <a class="navlink" href={`${base}my/`} data-t="nav.my">Мои брони</a>
-        <a class="navlink" href={`${base}seller/`} data-t="nav.seller">Продавцам</a>
+        <nav class="topnav" aria-label="Разделы">
+          {menu.map((m) => (
+            <a class="navlink" href={m.href} data-t={m.t} aria-current={m.id === nav ? 'page' : undefined}>{m.label}</a>
+          ))}
+        </nav>
+        <a class="navlink sellerlink" href={`${base}seller/`} data-t="nav.seller">Продавцам</a>
         <button class="lang" id="lang" type="button">Кыргызча</button>
       </div>
     </header>
@@ -56,9 +78,18 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     <footer class="foot">
       <div class="wrap">
         <span data-t="foot.about">TAILA — страницы магазинов одежды Бишкека с размерами в наличии.</span>
+        <a href={`${base}seller/`} data-t="nav.seller">Продавцам</a>
         <a href={`${base}privacy/`} data-t="foot.privacy">Конфиденциальность</a>
       </div>
     </footer>
+    <nav class="tabbar" aria-label="Разделы">
+      {menu.map((m) => (
+        <a href={m.href} aria-current={m.id === nav ? 'page' : undefined}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={m.icon} />
+          <span data-t={m.t}>{m.label}</span>
+        </a>
+      ))}
+    </nav>
     <script>
       import { initI18n } from '../i18n';
       initI18n();

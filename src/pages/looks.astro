@@ -1,0 +1,32 @@
+---
+// "Looks": looks, events and blog posts come in the next stage. For now the page says what is coming.
+import Base from '../layouts/Base.astro';
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+
+<Base title="Образы — TAILA" nav="looks">
+  <div class="wrap">
+    <div class="pagehead">
+      <h1 data-t="lk.h">Образы, события, блог</h1>
+      <p data-t="lk.p">Здесь появятся готовые образы от магазинов и блогеров, события модной жизни Бишкека и полезные статьи.</p>
+    </div>
+    <div class="soon">
+      <article>
+        <h3 data-t="lk.1.h">Образы</h3>
+        <p data-t="lk.1.p">Фото комплектов, где каждую вещь можно забронировать в одно касание.</p>
+        <span class="when" data-t="soon.s2">Позже</span>
+      </article>
+      <article>
+        <h3 data-t="lk.2.h">События</h3>
+        <p data-t="lk.2.p">Распродажи, поп-апы, новые коллекции и эфиры в Instagram. Напомним в Telegram.</p>
+        <span class="when" data-t="soon.s2">Позже</span>
+      </article>
+      <article>
+        <h3 data-t="lk.3.h">Блог</h3>
+        <p data-t="lk.3.p">Как носить чепкен зимой, как выбрать размер онлайн и другие советы от продавцов.</p>
+        <span class="when" data-t="soon.s2">Позже</span>
+      </article>
+    </div>
+    <a class="btn ghost" href={`${base}shops/`} data-t="lk.cta">Пока посмотрите магазины</a>
+  </div>
+</Base>

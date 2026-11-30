@@ -1,0 +1,20 @@
+---
+// "Shops": every shop on TAILA as a card in its own colours.
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Магазины — TAILA" nav="shops" description="Магазины одежды Бишкека на TAILA: размеры в наличии сегодня.">
+  <div class="wrap">
+    <div class="pagehead">
+      <h1 data-t="shops.h">Магазины</h1>
+      <p data-t="shops.p">Магазины, точки на рынках и швейные цеха Бишкека. У каждого — своя страница с размерами в наличии.</p>
+    </div>
+    <div class="scroller" id="kinds" style="padding-top:8px"></div>
+    <div class="shopcards" id="app">
+      {Array.from({ length: 3 }).map(() => <div class="shopcard skeleton"><div class="ph" style="height:220px"></div></div>)}
+    </div>
+  </div>
+  <script>
+    import '../scripts/shops.ts';
+  </script>
+</Base>

@@ -1,13 +1,21 @@
 ---
-// "My reservations". Shoppers have no account: the list lives in their phone.
+// "Profile": the shopper's reservations (kept in this phone, no account yet) and settings.
 import Base from '../layouts/Base.astro';
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
 
-<Base title="Мои брони — TAILA">
-  <div class="wrap" style="max-width:560px;padding-top:22px;padding-bottom:40px">
-    <h1 style="font-size:1.7rem" data-t="my.h">Мои брони</h1>
-    <p class="small muted" style="margin-top:6px" data-t="my.note">Брони хранятся в этом телефоне.</p>
+<Base title="Профиль — TAILA" nav="profile">
+  <div class="wrap" style="max-width:600px;padding-bottom:40px">
+    <div class="pagehead">
+      <h1 data-t="pf.h">Профиль</h1>
+    </div>
+    <h2 style="font-size:1.25rem;margin-top:6px" data-t="my.h">Мои брони</h2>
+    <p class="small muted" style="margin-top:4px" data-t="my.note">Брони хранятся в этом телефоне.</p>
     <div id="app"><p class="muted" style="margin-top:20px" data-t="loading">Загрузка…</p></div>
+    <div class="menu-list">
+      <a href={`${base}seller/`}><span data-t="pf.seller">Кабинет продавца</span><span class="muted" aria-hidden="true">›</span></a>
+      <a href={`${base}privacy/`}><span data-t="foot.privacy">Конфиденциальность</span><span class="muted" aria-hidden="true">›</span></a>
+    </div>
   </div>
   <script>
     import '../scripts/my.ts';

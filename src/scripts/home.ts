@@ -102,6 +102,8 @@ document.addEventListener('click', (ev) => {
     const [g, s] = (el.dataset.value || '|').split('|');
     const same = g === state.sg && s === state.size; // tapping the chosen size again clears it
     state.sg = same ? '' : g; state.size = same ? '' : s;
+    // Remember the size so shop pages open already filtered to it.
+    try { if (state.size) localStorage.setItem('taila_size', state.size); else localStorage.removeItem('taila_size'); } catch { /* private mode */ }
   } else if (el.dataset.group) {
     const key = el.dataset.group as 'district' | 'category';
     const v = el.dataset.value || '';

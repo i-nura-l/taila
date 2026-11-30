@@ -1,13 +1,16 @@
 ---
-// Public shop page: /shop/?s=<shop address>
+// Public shop page: /shop/?s=<shop address>. Looks like the shop's own brand:
+// its colour, cover, logo and one of three templates (atelier, boutique, bazaar).
 import Base from '../layouts/Base.astro';
 ---
 
-<Base title="Магазин — TAILA">
-  <div class="wrap" id="app">
-    <div class="shophead"><h1 class="muted" style="font-size:1.4rem" data-t="loading">Загрузка…</h1></div>
-    <div class="grid">
-      {Array.from({ length: 4 }).map(() => <div class="card skeleton"><div class="ph"></div></div>)}
+<Base title="Магазин — TAILA" nav="shops">
+  <div id="app" class="shop">
+    <div class="cover plain"><div class="wrap"><span class="mono" aria-hidden="true"></span><h1 class="sr" data-t="loading">Загрузка…</h1></div></div>
+    <div class="wrap">
+      <div class="grid">
+        {Array.from({ length: 4 }).map(() => <div class="card skeleton"><div class="ph"></div></div>)}
+      </div>
     </div>
   </div>
   <script>
