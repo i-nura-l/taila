@@ -1,10 +1,13 @@
-// Cloudflare Workers config: serve the built Astro site (folder dist) as static files.
-// No Worker script runs, so page views do not count against the free request limit.
+// Cloudflare Workers config.
+// Static files (folder dist) are served directly and for free. worker/index.ts runs only
+// for addresses that are not a file: short shop links (taila.page/aiym) and /api/*.
 {
   "name": "taila",
+  "main": "./worker/index.ts",
   "compatibility_date": "2026-11-30",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     // Unknown addresses get our own 404 page (src/pages/404.astro).
     "not_found_handling": "404-page",
     // /seller and /seller/ both open seller/index.html.

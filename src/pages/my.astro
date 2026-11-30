@@ -1,23 +1,33 @@
 ---
-// "Profile": the shopper's reservations (kept in this phone, no account yet) and settings.
+// "Profile": sign in (optional), reservations, favourites, sizes you are waiting for.
+// This page loads the sign-in library; public pages only read the saved session.
 import Base from '../layouts/Base.astro';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
 
 <Base title="Профиль — TAILA" nav="profile">
-  <div class="wrap" style="max-width:600px;padding-bottom:40px">
-    <div class="pagehead">
-      <h1 data-t="pf.h">Профиль</h1>
-    </div>
-    <h2 style="font-size:1.25rem;margin-top:6px" data-t="my.h">Мои брони</h2>
-    <p class="small muted" style="margin-top:4px" data-t="my.note">Брони хранятся в этом телефоне.</p>
-    <div id="app"><p class="muted" style="margin-top:20px" data-t="loading">Загрузка…</p></div>
+  <div class="wrap" style="max-width:720px;padding-bottom:40px">
+    <div class="pagehead"><h1 data-t="pf.h">Профиль</h1></div>
+    <section id="account" class="panel"><p class="muted" data-t="loading">Загрузка…</p></section>
+
+    <h2 class="pf-h" data-t="my.h">Мои брони</h2>
+    <div id="app"><p class="muted" data-t="loading">Загрузка…</p></div>
+
+    <h2 class="pf-h" data-t="fav.h">Избранное</h2>
+    <div id="favs"></div>
+
+    <section id="alerts-box" hidden>
+      <h2 class="pf-h" data-t="alert.h">Жду свой размер</h2>
+      <div id="alerts" class="panel"></div>
+    </section>
+
     <div class="menu-list">
       <a href={`${base}seller/`}><span data-t="pf.seller">Кабинет продавца</span><span class="muted" aria-hidden="true">›</span></a>
       <a href={`${base}privacy/`}><span data-t="foot.privacy">Конфиденциальность</span><span class="muted" aria-hidden="true">›</span></a>
+      <button type="button" id="install" hidden><span data-t="pwa.install">Установить TAILA на телефон</span><span class="muted" aria-hidden="true">›</span></button>
     </div>
   </div>
   <script>
-    import '../scripts/my.ts';
+    import '../scripts/profile.ts';
   </script>
 </Base>

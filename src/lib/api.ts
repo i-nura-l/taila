@@ -12,13 +12,28 @@ export class ApiError extends Error {
   }
 }
 
-/** Call one database function. Each screen makes exactly one of these to load. */
+// Where the sign-in library (loaded only on Profile and the seller cabinet) keeps the session.
+const AUTH_KEY = `sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`;
+
+/** The signed-in person's access token, if they signed in on this phone and it is still valid.
+ *  Public pages use it without loading the sign-in library; Profile refreshes it. */
+export function accessToken(): string {
+  try {
+    const s = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
+    if (s && s.access_token && Number(s.expires_at) * 1000 > Date.now() + 30_000) return s.access_token;
+  } catch { /* private mode or no session */ }
+  return '';
+}
+
+/** Call one database function. Each screen makes exactly one of these to load.
+ *  When the shopper is signed in, the call carries their token (reservations, favourites). */
 export async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   let res: Response;
+  const token = accessToken();
   try {
     res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
       method: 'POST',
-      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify(args),
     });
   } catch {

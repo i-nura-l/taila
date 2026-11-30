@@ -1,6 +1,7 @@
 // Pieces of interface shared by several pages.
 import { BASE, esc, money, photoUrl, sortSizes, waNumber } from './api';
 import { t } from '../i18n';
+import { isFav } from './favs';
 
 export const CATEGORIES = ['dress', 'outerwear', 'top', 'bottom', 'shoes', 'kids', 'national', 'accessory', 'other'];
 export const KINDS = ['shop', 'stall', 'sewing'];
@@ -33,7 +34,8 @@ export type Reservation = {
   photo?: string | null; shop: Shop;
 };
 
-export const shopUrl = (slug: string) => `${BASE}shop/?s=${encodeURIComponent(slug)}`;
+/** Short shop link: taila.page/aiym (served by the worker). */
+export const shopUrl = (slug: string) => `${BASE}${encodeURIComponent(slug)}`;
 export const itemUrl = (id: string) => `${BASE}item/?id=${encodeURIComponent(id)}`;
 
 /** One product tile. Fixed box so the page does not jump while photos load.
@@ -44,13 +46,19 @@ export function card(p: { id: string; title: string; price: number; old_price?: 
   const more = sizes.length > 5 ? `<span class="tag mini">+${sizes.length - 5}</span>` : '';
   const off = p.old_price && p.old_price > p.price ? Math.round((1 - p.price / p.old_price) * 100) : 0;
   const flags = [p.isNew ? `<span class="flag">${esc(t('flag.new'))}</span>` : '', off >= 5 ? `<span class="flag sale">−${off}%</span>` : ''].join('');
-  return `<a class="card" href="${itemUrl(p.id)}">
+  return `<div class="card"><a class="card-link" href="${itemUrl(p.id)}">
     <div class="ph"><img src="${esc(photoUrl(p.photo, 's'))}" alt="" width="300" height="400" loading="lazy" decoding="async">${p.photo2 ? `<img class="alt" src="${esc(photoUrl(p.photo2, 's'))}" alt="" width="300" height="400" loading="lazy" decoding="async">` : ''}${flags ? `<div class="flags">${flags}</div>` : ''}</div>
     <div class="t">${esc(p.title)}</div>
     <div class="p">${money(p.price)}${p.old_price ? `<s>${money(p.old_price)}</s>` : ''}</div>
     ${p.sub ? `<div class="s">${esc(p.sub)}</div>` : ''}
     <div class="tags">${shown}${more}</div>
-  </a>`;
+  </a>${favButton(p.id)}</div>`;
+}
+
+/** Heart button: saves the item to favourites (in this phone, and in the account when signed in). */
+export function favButton(id: string, big = false): string {
+  return `<button type="button" class="fav${big ? ' big' : ''}" data-fav="${esc(id)}" aria-pressed="${isFav(id)}" aria-label="${esc(t('fav.label'))}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>`;
 }
 
 export function skeleton(n = 6): string {

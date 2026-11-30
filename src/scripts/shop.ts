@@ -3,6 +3,9 @@
 import { rpc, esc, sortSizes, qs, waNumber, photoUrl, $, BASE } from '../lib/api';
 import { t } from '../i18n';
 import { card, emptyBox, errText, monogram, TEMPLATES, type Shop, type Variant } from '../lib/ui';
+import { wireFavs } from '../lib/favs';
+
+wireFavs();
 
 type Product = {
   id: string; title: string; price: number; old_price: number | null; category: string; photos: string[];

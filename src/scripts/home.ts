@@ -2,6 +2,9 @@
 import { rpc, esc, sortSizes, qs, $ } from '../lib/api';
 import { t } from '../i18n';
 import { card, skeleton, emptyBox, errText, CATEGORIES, shopUrl } from '../lib/ui';
+import { wireFavs } from '../lib/favs';
+
+wireFavs();
 
 type Item = { id: string; title: string; price: number; old_price: number | null; photo: string | null; shop_name: string; shop_slug: string; district: string | null; sizes: string[] };
 type Facets = { sizes: string[]; size_groups?: Record<string, string[]>; categories?: string[]; districts: string[]; shops: { slug: string; name: string; district: string | null; kind: string; count: number }[] };

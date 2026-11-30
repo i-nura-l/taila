@@ -1,7 +1,10 @@
 // Product page: choose a size, reserve it, get a slip with a code.
-import { rpc, esc, money, photoUrl, qs, saveToken, sortSizes, toast, $, BASE } from '../lib/api';
+import { rpc, esc, money, photoUrl, qs, saveToken, sortSizes, toast, accessToken, $, BASE } from '../lib/api';
 import { t } from '../i18n';
-import { slip, emptyBox, errText, freshness, shopUrl, type Shop, type Variant, type Reservation } from '../lib/ui';
+import { slip, emptyBox, errText, freshness, shopUrl, favButton, type Shop, type Variant, type Reservation } from '../lib/ui';
+import { wireFavs } from '../lib/favs';
+
+wireFavs();
 
 type Product = { id: string; title: string; description: string | null; price: number; old_price: number | null; category: string; photos: string[]; variants: Variant[] };
 type Data = { product: Product; shop: Shop } | null;
@@ -35,7 +38,8 @@ function draw(): void {
 
   const sizeTags = variants.map((v) => {
     const label = esc(v.size) + (v.color ? ` <span class="small" style="font-weight:500">&nbsp;${esc(v.color)}</span>` : '');
-    if (v.qty <= 0) return `<span class="tag off" aria-disabled="true">${label}</span>`;
+    // A sold-out size: tapping it asks TAILA to tell the shopper when it is back.
+    if (v.qty <= 0) return `<button type="button" class="tag off" data-alert="${esc(v.id)}" title="${esc(t('alert.title'))}">${label}</button>`;
     const last = v.qty === 1 ? ` <span class="small" style="font-weight:500">&nbsp;${esc(t('item.last'))}</span>` : '';
     return `<button type="button" class="tag" data-variant="${esc(v.id)}" aria-pressed="${chosen?.id === v.id}">${label}${last}</button>`;
   }).join('');
@@ -59,12 +63,13 @@ function draw(): void {
     <div class="gallery">${photos.map((ph, i) => `<img src="${esc(photoUrl(ph, 'l'))}" alt="${esc(p.title)}" width="600" height="800" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">`).join('')}</div>
     <div>
       <a class="small" href="${shopUrl(s.slug)}">${esc(s.name)}${s.district ? `, ${esc(s.district)}` : ''}</a>
-      <h1 style="font-size:1.6rem;margin-top:6px">${esc(p.title)}</h1>
+      <div style="display:flex;gap:12px;align-items:flex-start;justify-content:space-between;margin-top:6px"><h1 style="font-size:1.6rem">${esc(p.title)}</h1>${favButton(p.id, true)}</div>
       <div class="price">${money(p.price)}${p.old_price ? `<s>${money(p.old_price)}</s>` : ''}</div>
       ${s.is_demo ? `<p class="notice" style="margin-top:12px">${esc(t('demo.note'))}</p>` : ''}
       ${done ? slip(done, { heading: true }) + `<p style="margin-top:14px"><a href="${BASE}my/">${esc(t('slip.all'))}</a></p>` : `
         <div class="block-title">${esc(t('item.size'))}</div>
         <div class="tags">${sizeTags}</div>
+        ${variants.some((v) => v.qty <= 0) ? `<p class="hint">${esc(t('alert.hint'))}</p>` : ''}
         ${fresh.text ? `<p class="fresh"><span class="badge ${fresh.cls}">${esc(fresh.text)}</span></p>` : ''}`}
       ${p.description ? `<p style="margin-top:18px;max-width:60ch;white-space:pre-line">${esc(p.description)}</p>` : ''}
       ${action ? `<div class="reservebar"${formOpen ? ' style="position:static;border:0;padding:8px 0 0"' : ''}>${action}</div>` : ''}
@@ -75,6 +80,12 @@ function draw(): void {
 app.addEventListener('click', async (ev) => {
   const target = ev.target as HTMLElement;
   if (target.closest('#retry')) { void load(); return; }
+  const al = target.closest<HTMLElement>('[data-alert]');
+  if (al) {
+    if (!accessToken()) { toast(t('alert.signin')); return; }
+    try { await rpc('alert_set', { p_variant_id: al.dataset.alert, p_on: true }); toast(t('alert.on')); } catch (e) { toast(errText(e)); }
+    return;
+  }
   const tag = target.closest<HTMLElement>('[data-variant]');
   if (tag && data) {
     chosen = data.product.variants.find((v) => v.id === tag.dataset.variant) || null;

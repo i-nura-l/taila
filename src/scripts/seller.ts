@@ -116,7 +116,7 @@ function drawOnboard(): void {
     <h1 style="font-size:1.8rem">${esc(t('o.h'))}</h1>
     <form id="onboard" class="panel" novalidate>
       ${field(t('o.name'), '<input class="input" id="o-name" maxlength="60" required>')}
-      ${field(t('o.slug'), '<input class="input" id="o-slug" maxlength="40" autocapitalize="none" spellcheck="false" required>', `taila.page/shop/?s=<b id="o-prev"></b>`)}
+      ${field(t('o.slug'), '<input class="input" id="o-slug" maxlength="40" autocapitalize="none" spellcheck="false" required>', `taila.page/<b id="o-prev"></b>`)}
       ${field(t('o.kind'), `<select class="input" id="o-kind">${options(KINDS, 'shop', (k) => t(`kind.${k}`))}</select>`)}
       ${field(t('o.district'), `<select class="input" id="o-district">${options(DISTRICTS, 'Центр', (d) => d)}</select>`)}
       ${field(t('o.address'), '<input class="input" id="o-address" maxlength="160">')}
