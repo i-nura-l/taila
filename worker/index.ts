@@ -56,7 +56,10 @@ async function aiListing(req: Request, env: Env): Promise<Response> {
   try {
     out = await env.AI.run(VISION_MODEL, {
       messages: [{ role: 'user', content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: data } }] }],
-      max_tokens: 300,
+      // Gemma 4 can "think" before answering; turn that off so the answer is quick and cheap.
+      // If thinking stays on anyway, the larger limit still leaves room for the answer.
+      chat_template_kwargs: { enable_thinking: false },
+      max_completion_tokens: 1200,
       temperature: 0.2,
     });
   } catch (e) {
