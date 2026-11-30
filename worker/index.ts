@@ -127,14 +127,16 @@ export default {
     const url = new URL(req.url);
     if (url.pathname === '/api/ai/listing') return aiListing(req, env);
     const bot = PREVIEW_BOT.test(req.headers.get('User-Agent') || '');
-    const m = url.pathname.match(SHOP_PATH);
+    // /shop/ and /item/ are real pages, never short links.
+    const page = /^\/(shop|item)\/?$/.test(url.pathname);
+    const m = page ? null : url.pathname.match(SHOP_PATH);
     if (m && (req.method === 'GET' || req.method === 'HEAD')) {
       // Serve the shop page; its script reads the shop address from the path.
       const page = await env.ASSETS.fetch(new Request(new URL('/shop/', url).toString(), req));
       if (page.ok) return bot ? withPreview(page, url, env, m[1], null) : page;
     }
     const res = await env.ASSETS.fetch(req);
-    if (bot && res.ok && /^\/(shop|item)\/?$/.test(url.pathname)) {
+    if (bot && res.ok && page) {
       const id = url.searchParams.get('id') || '';
       return url.pathname.startsWith('/item')
         ? withPreview(res, url, env, null, UUID.test(id) ? id : null)
