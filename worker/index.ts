@@ -44,6 +44,16 @@ async function aiListing(req: Request, env: Env): Promise<Response> {
   const photo = body?.photo || '';
   // Only photos from our own storage (a shop's folder), never arbitrary addresses.
   if (!/^[0-9a-f-]{36}\/[A-Za-z0-9_.-]+$/.test(photo)) return json({ error: 'bad_photo' }, 400);
+  // The photo must belong to a shop this person runs, and each person gets 40 AI calls a day,
+  // so nobody can use up the free daily AI allowance for everyone.
+  const quota = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/ai_quota_take`, {
+    method: 'POST',
+    headers: { apikey: env.SUPABASE_KEY, Authorization: req.headers.get('Authorization') || '', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_photo: photo }),
+  });
+  // 404 = the check is not installed in the database yet (rollout); then allow as before.
+  const allowed = quota.ok ? (await quota.json()) === true : quota.status === 404;
+  if (!allowed) return json({ error: 'ai_limit' }, 429);
   const small = photo.replace('_l.', '_s.');
   const img = await fetch(`${env.SUPABASE_URL}/storage/v1/object/public/product-photos/${small}`);
   if (!img.ok) return json({ error: 'bad_photo' }, 400);
@@ -122,8 +132,31 @@ async function withPreview(page: Response, url: URL, env: Env, shop: string | nu
     .transform(page);
 }
 
+// Same security headers as public/_headers, for pages this worker builds or forwards
+// (short links, link previews, the 404 page), in case the file is not applied to them.
+const SECURITY: Record<string, string> = {
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://ssewcrbyowphbrdjzucf.supabase.co; connect-src 'self' https://ssewcrbyowphbrdjzucf.supabase.co wss://ssewcrbyowphbrdjzucf.supabase.co; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+};
+function secure(res: Response): Response {
+  const out = new Response(res.body, res);
+  for (const [k, v] of Object.entries(SECURITY)) if (!out.headers.has(k)) out.headers.set(k, v);
+  return out;
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
+    return secure(await route(req, env));
+  },
+};
+
+async function route(req: Request, env: Env): Promise<Response> {
+  {
     const url = new URL(req.url);
     if (url.pathname === '/api/ai/listing') return aiListing(req, env);
     const bot = PREVIEW_BOT.test(req.headers.get('User-Agent') || '');
@@ -146,5 +179,5 @@ export default {
     // Not a file and not a shop: our own 404 page, with the right status.
     const nf = await env.ASSETS.fetch(new Request(new URL('/404', url).toString()));
     return new Response(nf.body, { status: 404, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
-  },
-};
+  }
+}

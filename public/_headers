@@ -1,0 +1,11 @@
+# Security headers for every page and file (Cloudflare Workers static assets).
+# CSP: scripts only from taila.page itself (no inline scripts), data only from TAILA's
+# Supabase project, pictures also from Supabase storage. Pages cannot be framed.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://ssewcrbyowphbrdjzucf.supabase.co; connect-src 'self' https://ssewcrbyowphbrdjzucf.supabase.co wss://ssewcrbyowphbrdjzucf.supabase.co; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Cross-Origin-Opener-Policy: same-origin

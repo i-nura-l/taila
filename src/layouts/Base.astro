@@ -50,16 +50,8 @@ const menu: { id: Section; href: string; t: string; label: string; icon: string 
     <link rel="apple-touch-icon" href={`${base}icon-192.png`} />
     <link rel="manifest" href={`${base}manifest.webmanifest`} />
     <link rel="preconnect" href="https://ssewcrbyowphbrdjzucf.supabase.co" crossorigin />
-    <!-- Avoid a flash of Russian text for people who chose Kyrgyz. -->
-    <script is:inline>
-      try {
-        if (localStorage.getItem('taila_lang') === 'ky') {
-          document.documentElement.lang = 'ky';
-          document.documentElement.classList.add('ky-pending');
-          setTimeout(function () { document.documentElement.classList.remove('ky-pending'); }, 1500);
-        }
-      } catch (e) {}
-    </script>
+    <!-- Avoid a flash of Russian text for people who chose Kyrgyz (tiny, runs before drawing). -->
+    <script is:inline src={`${base}lang.js`}></script>
   </head>
   <body class={seller ? 'seller-app' : undefined}>
     <header class="top">

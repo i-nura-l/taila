@@ -568,7 +568,8 @@ async function fillFromPhoto(btn: HTMLButtonElement): Promise<void> {
     drawEditor();
     toast(t('ai.done'));
   } catch (e) {
-    toast(t((e as Error).message === 'not_clothing' ? 'ai.notcloth' : 'ai.fail'));
+    const m = (e as Error).message;
+    toast(t(m === 'not_clothing' ? 'ai.notcloth' : m === 'ai_limit' ? 'ai.limit' : 'ai.fail'));
     btn.disabled = false;
     btn.textContent = t('ai.btn');
   }
@@ -964,7 +965,8 @@ async function route(): Promise<void> {
     void refresh();
     timer = window.setInterval(() => { if ((tab === 'res' || tab === 'home') && !document.hidden) { delete insights[7]; void refresh(true); } }, 60000);
   } catch (e) {
-    app.innerHTML = emptyBox(errText(e), '', `<button class="btn small" type="button" onclick="location.reload()">${esc(t('retry'))}</button>`);
+    app.innerHTML = emptyBox(errText(e), '', `<button class="btn small" type="button" id="reload">${esc(t('retry'))}</button>`);
+    $('#reload')?.addEventListener('click', () => location.reload());
   }
 }
 
