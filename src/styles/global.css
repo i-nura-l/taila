@@ -555,7 +555,7 @@ h2, .pagehead h1, .cab-title, .grid-head h2, .looks-strip h2, .reviews h2, .sect
 /* Seller cabinet checklist: the action button sits at the right edge. */
 .todo .grow { flex: 1; min-width: 0; }
 /* Seller landing: one column on phones, pitch beside the form on wide screens. */
-.seller-land { max-width: 560px; margin-inline: auto; }
+.seller-land { max-width: 560px; margin-inline: auto; padding-inline: 16px; }
 @media (min-width: 900px) {
   .seller-land { max-width: 980px; display: grid; grid-template-columns: 1fr 440px; gap: 56px; align-items: start; padding-top: 48px; }
   .seller-land .sl-intro { position: sticky; top: 90px; }
