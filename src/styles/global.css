@@ -536,7 +536,7 @@ h2, .pagehead h1, .cab-title, .grid-head h2, .looks-strip h2, .reviews h2, .sect
 /* Shop cover on phones: WhatsApp is the main action and gets its own full row;
    map / Instagram / call share the row below in equal parts instead of wrapping unevenly. */
 @media (max-width: 559px) {
-  .shop-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
-  .shop-actions .btn:not(.ghost) { grid-column: 1 / -1; grid-row: 1; }
-  .shop-actions .btn { padding-inline: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .shop-actions { display: flex; flex-wrap: wrap; }
+  .shop-actions .btn { flex: 1 1 0; min-width: 0; padding-inline: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .shop-actions .btn:not(.ghost) { flex-basis: 100%; }
 }
