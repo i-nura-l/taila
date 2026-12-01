@@ -379,7 +379,8 @@ button.tag.off { cursor: pointer; }
 .cab-shop { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .cab-shop b { font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cab-shop select { width: auto; min-height: 40px; max-width: 62vw; font-weight: 700; }
-.cab-title { font-size: 1.5rem; margin-top: 16px; }
+.cab-title { font-size: 1.6rem; margin-top: 18px; }
+.cab-title + #body > p:first-child { margin-top: 6px; }
 .sellerbar a { cursor: pointer; }
 .sellerbar .dot { position: absolute; top: 6px; left: calc(50% + 6px); min-width: 18px; height: 18px; border-radius: 9px; background: var(--bad); color: var(--white); font-style: normal; font-size: 0.68rem; font-weight: 800; display: grid; place-items: center; padding: 0 5px; }
 @media (min-width: 900px) {
@@ -540,3 +541,14 @@ h2, .pagehead h1, .cab-title, .grid-head h2, .looks-strip h2, .reviews h2, .sect
   .shop-actions .btn { flex: 1 1 0; min-width: 0; padding-inline: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .shop-actions .btn:not(.ghost) { flex-basis: 100%; }
 }
+
+/* Profile: finished reservations as a compact history list. */
+.hist-h { font-size: 1rem; margin: 22px 0 10px; font-family: var(--font); color: var(--muted); font-weight: 650; }
+.hist-list { border: 1px solid var(--line); border-radius: var(--r); background: var(--white); overflow: hidden; }
+.hist { border-bottom: 1px solid var(--line); }
+.hist:last-child { border-bottom: 0; }
+.hist-main { display: flex; align-items: center; gap: 12px; padding: 10px 14px; color: inherit; text-decoration: none; }
+.hist-main img, .hist-main .ph0 { width: 40px; height: 52px; border-radius: 8px; object-fit: cover; background: var(--mist); flex: none; }
+.hist-main .grow { display: grid; gap: 2px; min-width: 0; }
+.hist-main b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hist .ratebox { margin: 0 14px 12px; border-top: 1px solid var(--line); border-radius: var(--r); background: var(--paper); }

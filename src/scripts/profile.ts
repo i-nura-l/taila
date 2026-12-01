@@ -2,9 +2,9 @@
 // favourites and size alerts. Guests still see reservations and favourites kept in this phone.
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_KEY } from '../config';
-import { rpc, esc, savedTokens, saveToken, toast, $, BASE } from '../lib/api';
+import { rpc, esc, savedTokens, saveToken, toast, $, BASE, money, photoUrl } from '../lib/api';
 import { t } from '../i18n';
-import { slip, card, emptyBox, errText, type Reservation } from '../lib/ui';
+import { slip, card, emptyBox, errText, statusBadge, itemUrl, type Reservation } from '../lib/ui';
 import { favs, setFavs, wireFavs } from '../lib/favs';
 import { canInstall, install, onInstallChange } from '../lib/pwa';
 import { rememberRole, hadAccount } from '../lib/role';
@@ -157,7 +157,18 @@ function rateBox(token: string): string {
 let lastList: Reservation[] = [];
 function paintReservations(): void {
   const app = $('#app');
-  app.innerHTML = lastList.length ? lastList.map((r) => `<div class="slipwrap">${slip(r)}${r.status === 'picked_up' ? rateBox(r.token) : ''}</div>`).join('')
+  // Active reservations get the full slip (code, address, hours); finished ones are a short history list.
+  const active = lastList.filter((r) => r.status === 'pending' || r.status === 'confirmed');
+  const past = lastList.filter((r) => !active.includes(r));
+  const pastRow = (r: Reservation) => `<div class="hist">
+      <a class="hist-main" href="${r.product_id ? itemUrl(r.product_id) : '#'}">
+        ${r.photo ? `<img src="${esc(photoUrl(r.photo, 's'))}" alt="" width="48" height="64" loading="lazy">` : '<span class="ph0"></span>'}
+        <span class="grow"><b>${esc(r.title)}, ${esc(r.size)}</b><span class="small muted">${esc(r.shop.name)} · ${money(r.price)}</span></span>
+        ${statusBadge(r.status)}
+      </a>${r.status === 'picked_up' ? rateBox(r.token) : ''}</div>`;
+  app.innerHTML = lastList.length
+    ? active.map((r) => `<div class="slipwrap">${slip(r)}</div>`).join('')
+      + (past.length ? `<h3 class="hist-h">${esc(t('my.history'))}</h3><div class="hist-list">${past.map(pastRow).join('')}</div>` : '')
     : emptyBox(t('my.empty.h'), t('my.empty.p'), `<a class="btn small" href="${BASE}">${esc(t('home.link'))}</a>`);
 }
 
