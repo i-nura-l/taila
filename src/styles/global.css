@@ -202,7 +202,7 @@ button.tag.off { cursor: pointer; }
 .shop-actions .btn.ghost { background: transparent; color: var(--white); border-color: rgba(255, 255, 255, 0.55); }
 .shop-actions .btn.ghost:hover { background: rgba(255, 255, 255, 0.12); }
 .colbar { position: sticky; top: 56px; z-index: 10; background: rgba(252, 251, 253, 0.96); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
-.colbar .scroller { padding: 10px 0; }
+.colbar .scroller { padding-block: 10px; }
 .colbar .chip[aria-pressed='true'] { background: var(--brand); border-color: var(--brand); }
 .shop .tag { border-color: var(--brand); color: var(--ink); }
 .shop .tag[aria-pressed='true'] { background: var(--brand); border-color: var(--brand); color: var(--white); }
