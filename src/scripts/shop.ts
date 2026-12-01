@@ -4,6 +4,7 @@ import { rpc, esc, sortSizes, qs, waNumber, photoUrl, $, BASE } from '../lib/api
 import { t } from '../i18n';
 import { card, emptyBox, errText, monogram, TEMPLATES, type Shop, type Variant } from '../lib/ui';
 import { wireFavs } from '../lib/favs';
+import { lookCard, reviewsSection, stars, type Look, type ReviewSummary } from '../lib/looks';
 
 wireFavs();
 
@@ -21,6 +22,9 @@ let data: Page = null;
 let size = '';
 let col = '';            // '' = all, '~new', '~sale', or a collection name
 let sort: Sort = 'new';
+/** Looks and reviews: loaded after the products, so the page shows without waiting for them. */
+let extras: { looks: Look[]; reviews: ReviewSummary } | null = null;
+let allReviews = false;
 
 const SIZE_KEY = 'taila_size';
 const inStock = (p: Product) => p.variants.filter((v) => v.qty > 0).map((v) => v.size);
@@ -73,6 +77,7 @@ function draw(): void {
         <div class="head">
           <h1>${esc(s.name)}</h1>
           ${s.tagline ? `<p class="tagline">${esc(s.tagline)}</p>` : ''}
+          ${extras?.reviews.count ? `<a class="rating" href="#reviews">${stars(Math.round(extras.reviews.avg || 0))} ${esc(String(extras.reviews.avg))} · ${esc(t('rv.count', { n: extras.reviews.count }))}</a>` : ''}
           <p class="meta">${esc(where)}${s.working_hours ? `, ${esc(s.working_hours)}` : ''}</p>
         </div>
         <div class="shop-actions">
@@ -106,6 +111,8 @@ function draw(): void {
         id: p.id, title: p.title, price: p.price, old_price: p.old_price, photo: p.photos[0], photo2: p.photos[1],
         sizes: inStock(p), isNew: p.is_new && products.some((q) => !q.is_new),
       })).join('')}</div>
+      ${extras?.looks.length ? `<section class="looks-strip"><h2>${esc(t('lk.h2'))}</h2>
+        <div class="scroller looks-row">${extras.looks.map((l) => lookCard(l, { shop: false })).join('')}</div></section>` : ''}
       <section class="about" aria-label="${esc(t('about.h'))}">
         <div>
           <h2 style="font-size:1.2rem">${esc(t('about.h'))}</h2>
@@ -119,6 +126,7 @@ function draw(): void {
           ${s.instagram ? `<dt>Instagram</dt><dd><a href="https://instagram.com/${encodeURIComponent(s.instagram)}" target="_blank" rel="noopener">@${esc(s.instagram)}</a></dd>` : ''}
         </dl>
       </section>
+      ${extras ? reviewsSection(extras.reviews, allReviews) : ''}
     </div>`;
 }
 
@@ -133,6 +141,7 @@ app.addEventListener('click', (ev) => {
   const c = el.closest<HTMLElement>('[data-col]');
   if (c) { col = c.dataset.col || ''; draw(); return; }
   if (el.closest('[data-reset]')) { size = ''; col = ''; draw(); return; }
+  if (el.closest('[data-allreviews]')) { allReviews = true; draw(); return; }
   if (el.closest('#retry')) void load();
 });
 app.addEventListener('change', (ev) => {
@@ -153,6 +162,8 @@ async function load(): Promise<void> {
     if (saved && data.products.some((p) => inStock(p).includes(saved))) size = saved;
     draw();
     rpc('track_view', { p_shop_id: data.shop.id }).catch(() => { /* counting must never disturb the page */ });
+    rpc<{ looks: Look[]; reviews: ReviewSummary } | null>('shop_extras', { p_shop_id: data.shop.id })
+      .then((x) => { if (x && (x.looks.length || x.reviews.count)) { extras = x; draw(); } }).catch(() => { /* optional */ });
   } catch (e) {
     app.innerHTML = `<div class="wrap">${emptyBox(errText(e), '', `<button class="btn small" id="retry" type="button">${esc(t('retry'))}</button>`)}</div>`;
   }

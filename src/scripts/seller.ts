@@ -2,13 +2,15 @@
 // This is the only page that loads the Supabase library (sign-in and photo upload).
 // Every read and write below is limited to the seller's own shop by row-level security.
 import { createClient } from '@supabase/supabase-js';
-import { SUPABASE_URL, SUPABASE_KEY, PHOTO_BUCKET, GOOGLE_SIGN_IN } from '../config';
+import { SUPABASE_URL, SUPABASE_KEY, PHOTO_BUCKET } from '../config';
+import { googleReady } from '../lib/google';
 import { BASE, esc, money, photoUrl, toast, sortSizes, waNumber, rpc, $ } from '../lib/api';
 import { t } from '../i18n';
 import { parseTable, decodeFile, templateCsv, type BulkRow } from '../lib/bulk';
 import { homeHtml, analyticsHtml, type Insights } from '../lib/insights-view';
 import { rememberRole, hadAccount } from '../lib/role';
 import { demoInsights, demoReservations } from '../lib/demo-cabinet';
+import { reviewHtml, stars, type Review, type Look } from '../lib/looks';
 import { CATEGORIES, DISTRICTS, KINDS, BRAND_COLORS, TEMPLATES, statusBadge, when, errText, emptyBox, shopUrl } from '../lib/ui';
 
 type ShopRow = { id: string; slug: string; name: string; kind: string; description: string | null; district: string | null; address: string | null; phone: string | null; whatsapp: string | null; instagram: string | null; working_hours: string | null; hold_hours: number; is_published: boolean; is_demo: boolean; template: string; brand_color: string; tagline: string | null; cover_photo: string | null; logo_photo: string | null };
@@ -33,6 +35,12 @@ let days = 30;
 type ProdFilter = 'all' | 'low' | 'out' | 'nophoto' | 'hidden';
 let prodFilter: ProdFilter = 'all';
 let prodQuery = '';
+let sellerReviews: Review[] | null = null;
+let replyTo: string | null = null;
+type LookRow = { id: string | null; photo: string; caption: string | null; product_ids: string[]; is_active: boolean };
+let looks: LookRow[] = [];
+/** Look editor sheet (like the product editor), or null when closed. */
+let lookDraft: LookRow | null = null;
 let products: ProductRow[] = [];
 let reservations: ResRow[] = [];
 let draft: Draft | null = null;
@@ -104,12 +112,13 @@ function drawAuth(note = ''): void {
         <button class="btn block" style="margin-top:16px" type="submit">${esc(t(authMode === 'in' ? 's.signin' : 's.open.btn'))}</button>
       </form>
       ${authMode === 'in' ? `<a class="small" style="display:block;margin-top:10px;text-align:center" href="${esc(BASE)}reset/">${esc(t('pw.link'))}</a>` : ''}
-      ${GOOGLE_SIGN_IN ? `<button class="btn ghost block" style="margin-top:10px" id="google" type="button">${esc(t('s.google'))}</button>` : ''}
+      <button class="btn ghost block google" style="margin-top:10px" id="google" type="button" hidden>${esc(t('s.google'))}</button>
       <p class="hint" style="margin-top:14px">${esc(t('s.same'))}</p>
     </div>
     <a class="btn ghost block" style="margin-top:14px" href="${esc(BASE)}seller/?demo=1">${esc(t('s.demo'))}</a>
     <p class="small muted" style="margin-top:16px;text-align:center">${esc(t('s.buyer'))} <a href="${esc(BASE)}my/">${esc(t('s.buyer.link'))}</a></p>
   </div>`;
+  void googleReady().then((on) => { const b = document.getElementById('google'); if (b && on) b.hidden = false; });
 }
 
 async function submitAuth(form: HTMLFormElement): Promise<void> {
@@ -206,7 +215,7 @@ function drawDash(): void {
   if (!shop) return;
   const link = `${location.origin}${shopUrl(shop.slug)}`;
   const news = reservations.filter((r) => r.status === 'pending').length;
-  const body = tab === 'home' ? (insights[7] ? homeHtml(insights[7], { name: shop.name, link }) : loadingHtml())
+  const body = tab === 'home' ? (insights[7] ? homeHtml(insights[7], { name: shop.name, link }) + reviewsPanel() : loadingHtml())
     : tab === 'res' ? resHtml() : tab === 'prod' ? prodHtml()
     : tab === 'stats' ? (insights[days] ? analyticsHtml(insights[days]) : loadingHtml()) : shopHtml();
   app.innerHTML = `<div class="wrap cab">
@@ -254,6 +263,75 @@ function resHtml(): string {
     ${past.length ? `<div class="panel"><h3>${esc(t('r.history'))}</h3>${past.map(resCard).join('')}</div>` : ''}`;
 }
 
+/** Reviews on the home screen: unanswered first, with a short reply form. */
+function reviewsPanel(): string {
+  if (!sellerReviews || !sellerReviews.length) return '';
+  const list = [...sellerReviews].sort((a, b) => Number(!!a.reply) - Number(!!b.reply) || b.created_at.localeCompare(a.created_at)).slice(0, 6);
+  const avg = sellerReviews.reduce((p, q) => p + q.rating, 0) / sellerReviews.length;
+  return `<div class="panel" id="rv-panel"><h3>${esc(t('rv.h'))} <span class="rv-avg">${stars(Math.round(avg))} ${avg.toFixed(1)} · ${esc(t('rv.count', { n: sellerReviews.length }))}</span></h3>
+    <p class="hint">${esc(t('rv.seller.p'))}</p>
+    ${list.map((v) => reviewHtml(v, replyTo === v.id
+      ? `<form class="replyform" data-replyform="${esc(v.id)}"><textarea class="input" name="reply" maxlength="500" placeholder="${esc(t('rv.reply.ph'))}">${esc(v.reply || '')}</textarea>
+          <button class="btn small" type="submit">${esc(t('rv.reply.send'))}</button></form>`
+      : `<button class="linkbtn small" type="button" data-reply="${esc(v.id)}">${esc(t(v.reply ? 'rv.reply.edit' : 'rv.reply'))}</button>`)).join('')}
+  </div>`;
+}
+
+function looksSection(): string {
+  return `<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <h3>${esc(t('lk.cab.h'))}</h3><button class="btn small" type="button" id="look-add">${esc(t('lk.cab.add'))}</button></div>
+    <p class="hint">${esc(t('lk.cab.p'))}</p>
+    ${looks.length ? `<div class="cab-looks">${looks.map((l, i) => `<button type="button" class="cab-look" data-look="${i}">
+        <img src="${esc(photoUrl(l.photo, 's'))}" alt="" width="90" height="120" loading="lazy">
+        <span class="small">${esc(t('lk.cab.n', { n: l.product_ids.length }))}${l.is_active ? '' : ` · ${esc(t('p.hidden'))}`}</span></button>`).join('')}</div>` : ''}
+  </div>`;
+}
+
+function drawLookEditor(): void {
+  if (!lookDraft) return;
+  const d = lookDraft;
+  let sheet = $('#sheet');
+  if (!sheet) { sheet = document.createElement('div'); sheet.id = 'sheet'; sheet.className = 'sheet'; document.body.appendChild(sheet); }
+  sheet.innerHTML = `<div class="sheet-head"><div class="wrap"><b>${esc(t(d.id ? 'lk.cab.edit' : 'lk.cab.add'))}</b>
+      <button class="btn small ghost" id="look-close" type="button">${esc(t('e.close'))}</button></div></div>
+    <form class="sheet-body" id="lookform" novalidate>
+      <div class="block-title">${esc(t('lk.cab.photo'))}</div>
+      <div class="photos">${d.photo ? `<div class="slot"><img src="${esc(photoUrl(d.photo, 's'))}" alt=""></div>` : ''}
+        <label class="add" aria-label="+">+<input type="file" id="look-file" accept="image/*" hidden></label></div>
+      <p class="hint">${esc(t('lk.cab.photo.p'))}</p>
+      ${field(t('lk.cab.caption'), `<input class="input" id="look-caption" maxlength="300" value="${esc(d.caption || '')}" placeholder="${esc(t('lk.cab.caption.ph'))}">`)}
+      <div class="block-title" id="look-items-h">${esc(t('lk.cab.items', { n: d.product_ids.length }))}</div>
+      <div class="lookpick">${products.filter((p) => p.is_active).map((p) => `<label class="lp${d.product_ids.includes(p.id) ? ' on' : ''}">
+          <input type="checkbox" data-lookitem="${esc(p.id)}" ${d.product_ids.includes(p.id) ? 'checked' : ''}>
+          <img src="${esc(photoUrl(p.photos[0], 's'))}" alt="" width="44" height="58"><span>${esc(p.title)}</span></label>`).join('')}</div>
+      <label class="field" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="look-active" ${d.is_active ? 'checked' : ''} style="width:22px;height:22px"><span style="margin:0">${esc(t('lk.cab.active'))}</span></label>
+      <p class="error" id="look-err" hidden></p>
+      <button class="btn block" style="margin-top:16px" type="submit">${esc(t('lk.cab.save'))}</button>
+      ${d.id ? `<button class="btn danger block" style="margin-top:10px" id="look-del" type="button">${esc(t('lk.cab.del'))}</button>` : ''}
+    </form>`;
+}
+const closeLook = () => { lookDraft = null; $('#sheet')?.remove(); };
+
+async function loadLooks(): Promise<void> {
+  if (!shop) return;
+  if (DEMO) {
+    const x = await rpc<{ looks: Look[] } | null>('shop_extras', { p_shop_id: shop.id }).catch(() => null);
+    looks = (x?.looks || []).map((l) => ({ id: l.id, photo: l.photo, caption: l.caption, product_ids: l.items.map((i) => i.id), is_active: true }));
+    return;
+  }
+  looks = check(await sb.from('looks').select('id,photo,caption,product_ids,is_active').eq('shop_id', shop.id).order('created_at', { ascending: false })) as LookRow[];
+}
+
+async function loadReviews(): Promise<void> {
+  if (!shop) return;
+  if (DEMO) {
+    const x = await rpc<{ reviews: { items: Review[] } } | null>('shop_extras', { p_shop_id: shop.id }).catch(() => null);
+    sellerReviews = x?.reviews.items || [];
+    return;
+  }
+  sellerReviews = check(await sb.rpc('seller_reviews', { p_shop_id: shop.id })) as Review[];
+}
+
 const totalStock = (p: ProductRow) => p.variants.reduce((a, v) => a + v.quantity, 0);
 const FILTERS: Record<ProdFilter, (p: ProductRow) => boolean> = {
   all: () => true,
@@ -294,7 +372,8 @@ function prodHtml(): string {
         <span class="stepper"><button type="button" data-step="-1" data-variant="${v.id}" aria-label="−">−</button><output>${v.quantity}</output><button type="button" data-step="1" data-variant="${v.id}" aria-label="+">+</button></span></div>`).join('')}
       <button class="btn small ghost" style="margin-top:10px" data-edit="${p.id}" type="button">${esc(t('p.edit'))}</button>
     </div></div>`;
-    }).join('')}</div>`}`;
+    }).join('')}</div>`}
+    ${looksSection()}`;
 }
 
 function shopHtml(): string {
@@ -637,6 +716,18 @@ document.addEventListener('click', async (ev) => {
     }
     if (hit('#confirm') && shop) { check(await sb.rpc('confirm_stock', { p_shop_id: shop.id })); toast(t('p.confirmed')); delete insights[7]; void refresh(); return; }
     if (hit('#add')) { openEditor(); return; }
+    if (hit('#look-add')) { lookDraft = { id: null, photo: '', caption: '', product_ids: [], is_active: true }; drawLookEditor(); return; }
+    const lk = hit('[data-look]');
+    if (lk) { lookDraft = { ...looks[Number(lk.dataset.look)] }; lookDraft.product_ids = [...lookDraft.product_ids]; drawLookEditor(); return; }
+    if (hit('#look-close')) { closeLook(); return; }
+    const ldel = hit<HTMLButtonElement>('#look-del');
+    if (ldel && lookDraft?.id) {
+      if (!ldel.dataset.sure) { ldel.dataset.sure = '1'; ldel.textContent = t('lk.cab.del2'); return; }
+      check(await sb.rpc('delete_look', { p_id: lookDraft.id }));
+      closeLook(); await loadLooks(); drawDash(); return;
+    }
+    const rp = hit('[data-reply]');
+    if (rp) { replyTo = rp.dataset.reply!; drawDash(); (document.querySelector('[data-replyform] textarea') as HTMLTextAreaElement | null)?.focus(); return; }
     if (hit('#bulk')) { bulk = { rows: [], text: '' }; drawBulk(); return; }
     if (hit('#bk-close')) { bulk = null; $('#sheet')?.remove(); return; }
     if (hit('#bk-check')) { checkBulk(); return; }
@@ -699,6 +790,20 @@ document.addEventListener('submit', async (ev) => {
     if (form.id === 'auth') { await submitAuth(form); return; }
     if (form.id === 'editor') { await saveDraft(); return; }
     if (form.id === 'bulkform') { await saveBulk(); return; }
+    if (form.id === 'lookform' && lookDraft && shop) {
+      const err = $('#look-err');
+      lookDraft.caption = val('#look-caption');
+      lookDraft.is_active = ($('#look-active') as HTMLInputElement).checked;
+      if (!lookDraft.photo) { err.textContent = t('lk.cab.err.photo'); err.hidden = false; return; }
+      if (!lookDraft.product_ids.length || lookDraft.product_ids.length > 6) { err.textContent = t('lk.cab.err.items'); err.hidden = false; return; }
+      check(await sb.rpc('save_look', { p_shop_id: shop.id, p_look: lookDraft }));
+      closeLook(); toast(t('lk.cab.saved')); await loadLooks(); drawDash(); return;
+    }
+    if (form.dataset.replyform) {
+      const text = String(new FormData(form).get('reply') || '');
+      check(await sb.rpc('review_reply', { p_review_id: form.dataset.replyform, p_reply: text }));
+      replyTo = null; await loadReviews(); drawDash(); toast(t('rv.reply.saved')); return;
+    }
     if (form.id === 'onboard') {
       const err = $('#err');
       try {
@@ -731,6 +836,18 @@ document.addEventListener('input', (ev) => {
 document.addEventListener('change', (ev) => {
   const el = ev.target as HTMLInputElement;
   if (el.id === 'e-file' && el.files?.length) void addPhotos(el.files);
+  if (el.id === 'look-file' && el.files?.[0] && lookDraft) {
+    const f = el.files[0];
+    void uploadImage(f).then((path) => { if (lookDraft) { lookDraft.caption = val('#look-caption'); lookDraft.photo = path; drawLookEditor(); } }).catch(() => toast(t('e.err.photo')));
+  }
+  if (el.dataset.lookitem && lookDraft) {
+    const id = el.dataset.lookitem;
+    if (el.checked && lookDraft.product_ids.length >= 6) { el.checked = false; toast(t('lk.cab.err.items')); return; }
+    lookDraft.product_ids = el.checked ? [...lookDraft.product_ids, id] : lookDraft.product_ids.filter((x) => x !== id);
+    el.closest('.lp')?.classList.toggle('on', el.checked);
+    const title = document.getElementById('look-items-h');
+    if (title) title.textContent = t('lk.cab.items', { n: lookDraft.product_ids.length });
+  }
   if (el.id === 'bk-file' && el.files?.[0] && bulk) {
     const f = el.files[0];
     if (/\.xlsx?$/i.test(f.name)) { toast(t('bk.xlsx')); el.value = ''; return; }
@@ -741,7 +858,7 @@ document.addEventListener('change', (ev) => {
   if (el.name === 's-tpl') { const h = el.closest('.field')?.querySelector('.hint'); if (h) h.textContent = t(`tpl.${el.value}.p`); }
   if (el.id === 'switch') {
     shop = shops.find((s) => s.id === el.value) || shop;
-    inviteLink = ''; members = 0; insights = {}; prodFilter = 'all'; prodQuery = '';
+    inviteLink = ''; members = 0; insights = {}; prodFilter = 'all'; prodQuery = ''; sellerReviews = null; looks = [];
     try { localStorage.setItem('taila_shop', shop!.id); } catch { /* ignore */ }
     void refresh(true);
   }
@@ -757,8 +874,10 @@ addEventListener('hashchange', () => { const h = location.hash.slice(1) as Tab; 
 
 /** Reload what the open tab shows. New reservations are checked every 30 seconds. */
 async function refresh(force = false): Promise<void> {
-  if (!shop || draft || bulk) return;
+  if (!shop || draft || bulk || lookDraft) return;
   if (DEMO) {
+    if (tab === 'home' && !sellerReviews) await loadReviews();
+    if (tab === 'prod' && !looks.length) await loadLooks();
     const d = tab === 'home' ? 7 : days;
     insights[d] = insights[d] || demoInsights(d, demoSource);
     drawDash(); return;
@@ -766,6 +885,8 @@ async function refresh(force = false): Promise<void> {
   try {
     if (tab === 'res' || force) await loadReservations();
     if (tab === 'prod' || force) await loadProducts();
+    if (tab === 'home') await loadReviews();
+    if (tab === 'prod') await loadLooks();
     if (tab === 'home' || tab === 'stats') {
       const d = tab === 'home' ? 7 : days;
       insights[d] = check(await sb.rpc('shop_insights', { p_shop_id: shop.id, p_days: d })) as Insights;
@@ -814,7 +935,7 @@ async function loadDemo(): Promise<void> {
 
 // In the example nothing can be changed: only moving around is allowed.
 if (DEMO) {
-  const allowed = '[data-tab],[data-go],[data-pf],[data-days],#share,#copy,a[href],#pq,#bk-close,#e-close';
+  const allowed = '[data-tab],[data-go],[data-pf],[data-days],#share,#copy,a[href],#pq,#bk-close,#e-close,[data-look],#look-close,[data-reply]';
   document.addEventListener('click', (ev) => {
     const el = ev.target as HTMLElement;
     if (el.closest('button, [role=tab], input[type=checkbox], label') && !el.closest(allowed)) {

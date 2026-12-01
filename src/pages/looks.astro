@@ -1,32 +1,20 @@
 ---
-// "Looks": looks, events and blog posts come in the next stage. For now the page says what is coming.
+// "Looks": outfits posted by shops, each item tagged with sizes in stock and a link to reserve.
+// Events and blog posts come later; a short line says so at the bottom.
 import Base from '../layouts/Base.astro';
-const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
 
-<Base title="Образы — TAILA" nav="looks">
-  <div class="wrap">
+<Base title="Образы — TAILA" nav="looks" description="Готовые образы от магазинов Бишкека: каждую вещь можно забронировать в своём размере.">
+  <div class="wrap" style="padding-bottom:40px">
     <div class="pagehead">
-      <h1 data-t="lk.h">Образы, события, блог</h1>
-      <p data-t="lk.p">Здесь появятся готовые образы от магазинов и блогеров, события модной жизни Бишкека и полезные статьи.</p>
+      <h1 data-t="lk.h2">Образы</h1>
+      <p data-t="lk.p2">Готовые комплекты от магазинов Бишкека. Нажмите на вещь — увидите размеры в наличии и сможете забронировать.</p>
     </div>
-    <div class="soon">
-      <article>
-        <h3 data-t="lk.1.h">Образы</h3>
-        <p data-t="lk.1.p">Фото комплектов, где каждую вещь можно забронировать в одно касание.</p>
-        <span class="when" data-t="soon.s2">Позже</span>
-      </article>
-      <article>
-        <h3 data-t="lk.2.h">События</h3>
-        <p data-t="lk.2.p">Распродажи, поп-апы, новые коллекции и эфиры в Instagram. Напомним в Telegram.</p>
-        <span class="when" data-t="soon.s2">Позже</span>
-      </article>
-      <article>
-        <h3 data-t="lk.3.h">Блог</h3>
-        <p data-t="lk.3.p">Как носить чепкен зимой, как выбрать размер онлайн и другие советы от продавцов.</p>
-        <span class="when" data-t="soon.s2">Позже</span>
-      </article>
-    </div>
-    <a class="btn ghost" href={`${base}shops/`} data-t="lk.cta">Пока посмотрите магазины</a>
+    <div id="feed" class="looks-grid"><p class="muted" data-t="loading">Загрузка…</p></div>
+    <button class="btn ghost" id="more" type="button" hidden data-t="lk.more">Показать ещё</button>
+    <p class="hint" style="margin-top:24px" data-t="lk.later">События и статьи появятся позже.</p>
   </div>
+  <script>
+    import '../scripts/looks.ts';
+  </script>
 </Base>
