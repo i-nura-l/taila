@@ -8,12 +8,16 @@ interface Props {
   description?: string;
   /** Which menu item is active on this page. */
   nav?: Section;
+  /** 'seller' = the cabinet: no shopper menu (the cabinet draws its own). */
+  app?: 'shopper' | 'seller';
 }
 const {
   title,
   description = 'TAILA — страницы магазинов одежды Бишкека: размеры в наличии сегодня и бронь до поездки.',
   nav = 'none',
+  app = 'shopper',
 } = Astro.props;
+const seller = app === 'seller';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 
 // The five sections of the app. Icons are simple line drawings so they stay tiny.
@@ -57,18 +61,26 @@ const menu: { id: Section; href: string; t: string; label: string; icon: string 
       } catch (e) {}
     </script>
   </head>
-  <body>
+  <body class={seller ? 'seller-app' : undefined}>
     <header class="top">
       <div class="wrap">
         <a class="logo" href={base} aria-label="TAILA">
           <img src={`${base}logo.webp`} alt="taila" width="51" height="36" />
         </a>
-        <nav class="topnav" aria-label="Разделы">
-          {menu.map((m) => (
-            <a class="navlink" href={m.href} data-t={m.t} aria-current={m.id === nav ? 'page' : undefined}>{m.label}</a>
-          ))}
-        </nav>
-        <a class="navlink sellerlink" href={`${base}seller/`} data-t="nav.seller">Продавцам</a>
+        {seller ? (
+          <span class="cab-label" data-t="cab.label">Кабинет магазина</span>
+        ) : (
+          <nav class="topnav" aria-label="Разделы">
+            {menu.map((m) => (
+              <a class="navlink" href={m.href} data-t={m.t} aria-current={m.id === nav ? 'page' : undefined}>{m.label}</a>
+            ))}
+          </nav>
+        )}
+        {seller ? (
+          <a class="navlink sellerlink" href={base} data-t="cab.toshop">На TAILA</a>
+        ) : (
+          <a class="navlink sellerlink" id="sellerlink" href={`${base}seller/`} data-t="nav.seller">Для магазинов</a>
+        )}
         <button class="lang" id="lang" type="button">Кыргызча</button>
       </div>
     </header>
@@ -78,23 +90,27 @@ const menu: { id: Section; href: string; t: string; label: string; icon: string 
     <footer class="foot">
       <div class="wrap">
         <span data-t="foot.about">TAILA — страницы магазинов одежды Бишкека с размерами в наличии.</span>
-        <a href={`${base}seller/`} data-t="nav.seller">Продавцам</a>
+        <a href={`${base}seller/`} data-t="nav.seller">Для магазинов</a>
         <a href={`${base}privacy/`} data-t="foot.privacy">Конфиденциальность</a>
       </div>
     </footer>
-    <nav class="tabbar" aria-label="Разделы">
-      {menu.map((m) => (
-        <a href={m.href} aria-current={m.id === nav ? 'page' : undefined}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={m.icon} />
-          <span data-t={m.t}>{m.label}</span>
-        </a>
-      ))}
-    </nav>
+    {!seller && (
+      <nav class="tabbar" aria-label="Разделы">
+        {menu.map((m) => (
+          <a href={m.href} aria-current={m.id === nav ? 'page' : undefined}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={m.icon} />
+            <span data-t={m.t}>{m.label}</span>
+          </a>
+        ))}
+      </nav>
+    )}
     <script>
       import { initI18n } from '../i18n';
       import { initPwa } from '../lib/pwa';
+      import { initRoleLink } from '../lib/role';
       initI18n();
       initPwa();
+      initRoleLink();
     </script>
   </body>
 </html>

@@ -6,18 +6,14 @@ import { SUPABASE_URL, SUPABASE_KEY, PHOTO_BUCKET, GOOGLE_SIGN_IN } from '../con
 import { BASE, esc, money, photoUrl, toast, sortSizes, waNumber, $ } from '../lib/api';
 import { t } from '../i18n';
 import { parseTable, decodeFile, templateCsv, type BulkRow } from '../lib/bulk';
+import { homeHtml, analyticsHtml, type Insights } from '../lib/insights-view';
+import { rememberRole, hadAccount } from '../lib/role';
 import { CATEGORIES, DISTRICTS, KINDS, BRAND_COLORS, TEMPLATES, statusBadge, when, errText, emptyBox, shopUrl } from '../lib/ui';
 
 type ShopRow = { id: string; slug: string; name: string; kind: string; description: string | null; district: string | null; address: string | null; phone: string | null; whatsapp: string | null; instagram: string | null; working_hours: string | null; hold_hours: number; is_published: boolean; is_demo: boolean; template: string; brand_color: string; tagline: string | null; cover_photo: string | null; logo_photo: string | null };
 type VariantRow = { id: string; size: string; color: string; sort: number; quantity: number };
 type ProductRow = { id: string; title: string; description: string | null; category: string; price: number; old_price: number | null; photos: string[]; is_active: boolean; collection: string | null; variants: VariantRow[] };
 type ResRow = { id: string; code: string; status: string; product_title: string; size: string; color: string; price: number; customer_name: string; customer_phone: string; note: string | null; expires_at: string; created_at: string };
-type Stats = {
-  days: number; shop_views: number; item_views: number; by_day: { day: string; views: number }[];
-  reservations: { total: number; picked_up: number; expired: number; cancelled: number; active: number };
-  top_items: { id: string; title: string; views: number; reservations: number }[];
-  city_sizes: { group: string; size: string; n: number; your_items: number }[];
-};
 type Draft = { id: string | null; title: string; description: string; category: string; price: string; old_price: string; photos: string[]; is_active: boolean; collection: string; variants: { size: string; color: string; quantity: number }[] };
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -26,14 +22,21 @@ const here = `${location.origin}${BASE}seller/`;
 
 let shops: ShopRow[] = [];
 let shop: ShopRow | null = null;
-let tab: 'res' | 'prod' | 'stats' | 'shop' = 'res';
-let stats: Stats | null = null;
+type Tab = 'home' | 'res' | 'prod' | 'stats' | 'shop';
+let tab: Tab = 'home';
+/** Analytics by period length (7 = the home screen's week). Cleared when the shop changes. */
+let insights: Record<number, Insights> = {};
+let days = 30;
+type ProdFilter = 'all' | 'low' | 'out' | 'nophoto' | 'hidden';
+let prodFilter: ProdFilter = 'all';
+let prodQuery = '';
 let products: ProductRow[] = [];
 let reservations: ResRow[] = [];
 let draft: Draft | null = null;
 /** Bulk upload sheet: rows parsed from the pasted table, or null when closed. */
 let bulk: { rows: BulkRow[]; text: string } | null = null;
-let authMode: 'in' | 'up' = 'in';
+// New visitors most likely want to open a shop; people who signed in before want to sign in.
+let authMode: 'in' | 'up' = hadAccount() ? 'in' : 'up';
 let telegramOn = false;
 let members = 0;
 let inviteLink = '';
@@ -79,21 +82,29 @@ function authError(message: string): string {
 }
 
 function drawAuth(note = ''): void {
-  app.innerHTML = `<div class="narrow">
-    <h1 style="font-size:1.8rem">${esc(t('s.title'))}</h1>
-    <p class="muted" style="margin-top:6px">${esc(t('s.sub'))}</p>
+  const benefits = ['s.b1', 's.b2', 's.b3'];
+  app.innerHTML = `<div class="narrow seller-hero">
+    <h1>${esc(t('s.title2'))}</h1>
+    <p class="muted" style="margin-top:6px">${esc(t('s.sub2'))}</p>
+    <ul class="benefits">${benefits.map((k) => `<li><b>${esc(t(`${k}.h`))}</b><span>${esc(t(`${k}.p`))}</span></li>`).join('')}</ul>
     <div class="panel">
-      ${note ? `<p class="notice">${esc(note)}</p>` : ''}
+      <div class="seg wide" role="tablist" aria-label="${esc(t('s.mode'))}">
+        <button type="button" role="tab" data-mode="up" aria-selected="${authMode === 'up'}">${esc(t('s.open'))}</button>
+        <button type="button" role="tab" data-mode="in" aria-selected="${authMode === 'in'}">${esc(t('s.signin'))}</button>
+      </div>
+      ${note ? `<p class="notice" style="margin-top:12px">${esc(note)}</p>` : ''}
+      <p class="small muted" style="margin-top:12px">${esc(t(authMode === 'up' ? 's.up.p' : 's.in.p'))}</p>
       <form id="auth" novalidate>
         ${field(t('s.email'), '<input class="input" name="email" type="email" autocomplete="email" required>')}
         ${field(t('s.pass'), `<input class="input" name="password" type="password" minlength="8" autocomplete="${authMode === 'in' ? 'current-password' : 'new-password'}" required>`)}
         <p class="error" id="err" hidden></p>
-        <button class="btn block" style="margin-top:16px" type="submit">${esc(t(authMode === 'in' ? 's.signin' : 's.signup'))}</button>
+        <button class="btn block" style="margin-top:16px" type="submit">${esc(t(authMode === 'in' ? 's.signin' : 's.open.btn'))}</button>
       </form>
       ${authMode === 'in' ? `<a class="small" style="display:block;margin-top:10px;text-align:center" href="${esc(BASE)}reset/">${esc(t('pw.link'))}</a>` : ''}
       ${GOOGLE_SIGN_IN ? `<button class="btn ghost block" style="margin-top:10px" id="google" type="button">${esc(t('s.google'))}</button>` : ''}
-      <button class="btn ghost block" style="margin-top:10px" id="mode" type="button">${esc(t(authMode === 'in' ? 's.to_up' : 's.to_in'))}</button>
+      <p class="hint" style="margin-top:14px">${esc(t('s.same'))}</p>
     </div>
+    <p class="small muted" style="margin-top:16px;text-align:center">${esc(t('s.buyer'))} <a href="${esc(BASE)}my/">${esc(t('s.buyer.link'))}</a></p>
   </div>`;
 }
 
@@ -147,6 +158,7 @@ async function loadShops(): Promise<void> {
   let saved = '';
   try { saved = localStorage.getItem('taila_shop') || ''; } catch { /* ignore */ }
   shop = shops.find((s) => s.id === saved) || shops[0] || null;
+  rememberRole(shops.length > 0);
 }
 
 async function loadReservations(): Promise<void> {
@@ -171,25 +183,45 @@ async function loadProducts(): Promise<void> {
 }
 
 // ---------------- dashboard ----------------
+// Seller menu: the shopper menu (wardrobe, looks…) is not shown in the cabinet.
+const SELLER_TABS: { id: Tab; icon: string }[] = [
+  { id: 'home', icon: '<path d="M4 10.5 12 4l8 6.5V20H14v-5h-4v5H4z"/>' },
+  { id: 'res', icon: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4v3h6V4M9 12h6M9 16h4"/>' },
+  { id: 'prod', icon: '<path d="M9 4 4 6.5 5.5 11 7 10.4V20h10v-9.6l1.5.6L20 6.5 15 4c-.5 1.5-1.6 2.3-3 2.3S9.5 5.5 9 4z"/>' },
+  { id: 'stats', icon: '<path d="M4 20h16M7 16v-5M12 16V7M17 16v-8"/>' },
+  { id: 'shop', icon: '<path d="M4 9h16l-1.2-4H5.2zM5 9v11h14V9M9 20v-6h6v6"/>' },
+];
+
+function sellerBar(news: number): string {
+  return `<nav class="tabbar sellerbar" aria-label="${esc(t('cab.menu'))}">${SELLER_TABS.map((m) => `<a href="#${m.id}" data-tab="${m.id}" ${tab === m.id ? 'aria-current="page"' : ''}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${m.icon}</svg>
+      <span>${esc(t(`tab.${m.id}`))}</span>${m.id === 'res' && news ? `<em class="dot">${news}</em>` : ''}</a>`).join('')}</nav>`;
+}
+
 function drawDash(): void {
   if (!shop) return;
   const link = `${location.origin}${shopUrl(shop.slug)}`;
   const news = reservations.filter((r) => r.status === 'pending').length;
-  app.innerHTML = `<div class="wrap" style="padding-top:18px;padding-bottom:70px">
-    <div class="toolbar" style="margin-top:0">
-      <h1 style="font-size:1.5rem;margin-right:auto">${esc(shop.name)} ${shop.is_demo ? `<span class="badge">${esc(t('demo'))}</span>` : ''}</h1>
-      ${shops.length > 1 ? `<select class="input" id="switch" style="width:auto;min-height:40px">${shops.map((s) => `<option value="${esc(s.id)}"${s.id === shop!.id ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : ''}
+  const body = tab === 'home' ? (insights[7] ? homeHtml(insights[7], { name: shop.name, link }) : loadingHtml())
+    : tab === 'res' ? resHtml() : tab === 'prod' ? prodHtml()
+    : tab === 'stats' ? (insights[days] ? analyticsHtml(insights[days]) : loadingHtml()) : shopHtml();
+  app.innerHTML = `<div class="wrap cab">
+    <div class="cab-head">
+      <div class="cab-shop">
+        ${shops.length > 1 ? `<select class="input" id="switch" aria-label="${esc(t('cab.switch'))}">${shops.map((s) => `<option value="${esc(s.id)}"${s.id === shop!.id ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select>`
+          : `<b>${esc(shop.name)}</b>`}
+        ${shop.is_demo ? `<span class="badge">${esc(t('demo'))}</span>` : ''}
+        ${shop.is_published ? '' : `<span class="badge warn">${esc(t('cab.hidden'))}</span>`}
+      </div>
+      <a class="btn small ghost" href="${esc(link)}" target="_blank" rel="noopener">${esc(t('cab.view'))}</a>
     </div>
-    <div class="linkbox"><code>${esc(link.replace(/^https?:\/\//, ''))}</code>
-      <button class="btn small" id="copy" type="button" data-link="${esc(link)}">${esc(t('d.link.copy'))}</button>
-      <a class="btn small ghost" href="${esc(link)}" target="_blank" rel="noopener">${esc(t('d.link.open'))}</a></div>
-    <p class="hint">${esc(t('d.link.hint'))}</p>
-    <div class="tabs" role="tablist">
-      ${(['res', 'prod', 'stats', 'shop'] as const).map((k) => `<button class="tab" role="tab" data-tab="${k}" aria-selected="${tab === k}">${esc(t(`tab.${k}`))}${k === 'res' && news ? ` <span class="badge warn">${news}</span>` : ''}</button>`).join('')}
-    </div>
-    <div id="body">${tab === 'res' ? resHtml() : tab === 'prod' ? prodHtml() : tab === 'stats' ? statsHtml() : shopHtml()}</div>
+    ${sellerBar(news)}
+    <h1 class="cab-title">${esc(t(`tab.${tab}.h`))}</h1>
+    <div id="body">${body}</div>
   </div>`;
 }
+
+const loadingHtml = () => `<div class="panel"><p class="muted">${esc(t('loading'))}</p></div>`;
 
 function resCard(r: ResRow): string {
   const wa = waNumber(r.customer_phone);
@@ -217,48 +249,47 @@ function resHtml(): string {
     ${past.length ? `<div class="panel"><h3>${esc(t('r.history'))}</h3>${past.map(resCard).join('')}</div>` : ''}`;
 }
 
+const totalStock = (p: ProductRow) => p.variants.reduce((a, v) => a + v.quantity, 0);
+const FILTERS: Record<ProdFilter, (p: ProductRow) => boolean> = {
+  all: () => true,
+  low: (p) => p.is_active && p.variants.some((v) => v.quantity === 1),
+  out: (p) => p.is_active && totalStock(p) === 0,
+  nophoto: (p) => p.photos.length === 0,
+  hidden: (p) => !p.is_active,
+};
+
 function prodHtml(): string {
   const bar = `<div class="toolbar"><button class="btn" id="add" type="button">${esc(t('p.add'))}</button>
     <button class="btn ghost" id="bulk" type="button">${esc(t('bk.btn'))}</button>
     ${products.length ? `<button class="btn ghost" id="confirm" type="button">${esc(t('p.confirm'))}</button>` : ''}</div>`;
   if (products.length === 0) return bar + emptyBox(t('p.empty.h'), t('p.empty.p'));
-  return `${bar}<div class="panel">${products.map((p) => `<div class="row">
+  const q = prodQuery.trim().toLowerCase();
+  const list = products.filter(FILTERS[prodFilter]).filter((p) => !q || p.title.toLowerCase().includes(q));
+  const count = (f: ProdFilter) => products.filter(FILTERS[f]).length;
+  const chips = (['all', 'low', 'out', 'nophoto', 'hidden'] as ProdFilter[])
+    .filter((f) => f === 'all' || count(f) > 0 || prodFilter === f)
+    .map((f) => `<button type="button" class="chip" data-pf="${f}" aria-pressed="${prodFilter === f}">${esc(t(`pl.f.${f}`))} <span>${count(f)}</span></button>`).join('');
+  return `${bar}
+    <div class="prodtools"><input class="input" id="pq" type="search" placeholder="${esc(t('pl.search'))}" value="${esc(prodQuery)}" aria-label="${esc(t('pl.search'))}">
+      <div class="scroller chips">${chips}</div></div>
+    ${list.length === 0 ? `<p class="muted" style="margin-top:14px">${esc(t('pl.none'))}</p>` : `<div class="panel">${list.map((p) => {
+      const total = totalStock(p);
+      const flags = [
+        !p.is_active ? `<span class="badge">${esc(t('p.hidden'))}</span>` : '',
+        p.is_active && total === 0 ? `<span class="badge bad">${esc(t('pl.b.out'))}</span>` : '',
+        p.is_active && total > 0 && p.variants.some((v) => v.quantity === 1) ? `<span class="badge warn">${esc(t('pl.b.low'))}</span>` : '',
+        p.photos.length === 0 ? `<span class="badge">${esc(t('pl.b.nophoto'))}</span>` : '',
+      ].join(' ');
+      return `<div class="row">
     <img class="thumb" src="${esc(photoUrl(p.photos[0], 's'))}" alt="" width="60" height="80" loading="lazy">
     <div class="grow">
-      <div><b>${esc(p.title)}</b> ${p.is_active ? '' : `<span class="badge">${esc(t('p.hidden'))}</span>`}</div>
-      <div class="small muted">${money(p.price)}</div>
+      <div><b>${esc(p.title)}</b> ${flags}</div>
+      <div class="small muted">${money(p.price)} · ${esc(t('in.instock', { n: total }))}</div>
       ${p.variants.map((v) => `<div class="stockline"><span class="tag mini">${esc(v.size)}</span>${v.color ? `<span class="small muted">${esc(v.color)}</span>` : ''}
         <span class="stepper"><button type="button" data-step="-1" data-variant="${v.id}" aria-label="−">−</button><output>${v.quantity}</output><button type="button" data-step="1" data-variant="${v.id}" aria-label="+">+</button></span></div>`).join('')}
       <button class="btn small ghost" style="margin-top:10px" data-edit="${p.id}" type="button">${esc(t('p.edit'))}</button>
-    </div></div>`).join('')}</div>`;
-}
-
-/** Seller dashboard: last 30 days. Numbers only, no shopper names. */
-function statsHtml(): string {
-  if (!stats) return `<p class="muted" style="margin-top:16px">${esc(t('loading'))}</p>`;
-  const s = stats;
-  const r = s.reservations;
-  const done = r.picked_up + r.expired + r.cancelled;
-  const rate = done ? Math.round((r.picked_up / done) * 100) : 0;
-  const kpi = (n: string | number, label: string) => `<div class="kpi"><b>${esc(n)}</b><span>${esc(label)}</span></div>`;
-  // views per day as a small bar chart (last 30 days, empty days shown as gaps)
-  const byDay = new Map(s.by_day.map((d) => [d.day, d.views]));
-  const days = Array.from({ length: s.days }, (_, i) => new Date(Date.now() - (s.days - 1 - i) * 864e5).toISOString().slice(0, 10));
-  const max = Math.max(1, ...days.map((d) => byDay.get(d) || 0));
-  const bars = days.map((d, i) => { const v = byDay.get(d) || 0; const h = Math.round((v / max) * 60); return `<rect x="${i * 10}" y="${64 - h}" width="7" height="${Math.max(h, 1)}" rx="2"><title>${d}: ${v}</title></rect>`; }).join('');
-  return `<div class="panel">
-      <h3>${esc(t('st.h', { n: s.days }))}</h3>
-      <div class="kpis">${kpi(s.shop_views + s.item_views, t('st.views'))}${kpi(r.total, t('st.res'))}${kpi(r.picked_up, t('st.picked'))}${kpi(done ? `${rate}%` : '—', t('st.rate'))}</div>
-      <svg class="bars" viewBox="0 0 ${s.days * 10} 66" preserveAspectRatio="none" role="img" aria-label="${esc(t('st.byday'))}">${bars}</svg>
-      <p class="hint">${esc(t('st.byday'))}</p>
-    </div>
-    <div class="panel"><h3>${esc(t('st.top'))}</h3>
-      ${s.top_items.length ? s.top_items.map((i) => `<div class="row"><div class="grow"><b>${esc(i.title)}</b></div><div class="small muted" style="text-align:right">${esc(t('st.item', { v: i.views, r: i.reservations }))}</div></div>`).join('') : `<p class="muted small" style="margin-top:8px">${esc(t('st.none'))}</p>`}
-    </div>
-    <div class="panel"><h3>${esc(t('st.sizes'))}</h3><p class="hint">${esc(t('st.sizes.p'))}</p>
-      ${s.city_sizes.length ? s.city_sizes.map((z) => `<div class="row"><div class="grow"><span class="tag mini">${esc(z.size)}</span> <span class="small muted">${esc(t(`sg.${z.group}`))}</span></div>
-        <div class="small" style="text-align:right">${esc(t('st.demand', { n: z.n }))}<br>${z.your_items ? `<span class="muted">${esc(t('st.yours', { n: z.your_items }))}</span>` : `<b style="color:var(--warn)">${esc(t('st.gap'))}</b>`}</div></div>`).join('') : `<p class="muted small" style="margin-top:8px">${esc(t('st.none'))}</p>`}
-    </div>`;
+    </div></div>`;
+    }).join('')}</div>`}`;
 }
 
 function shopHtml(): string {
@@ -560,11 +591,25 @@ document.addEventListener('click', async (ev) => {
   const el = ev.target as HTMLElement;
   const hit = <T extends HTMLElement = HTMLElement>(sel: string) => el.closest<T>(sel);
   try {
-    if (hit('#mode')) { authMode = authMode === 'in' ? 'up' : 'in'; drawAuth(); return; }
+    const mode = hit('[data-mode]');
+    if (mode) { authMode = mode.dataset.mode as 'in' | 'up'; drawAuth(); return; }
     if (hit('#google')) { await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: here } }); return; }
-    if (hit('#signout')) { await sb.auth.signOut(); return; }
+    if (hit('#signout')) { rememberRole(null); await sb.auth.signOut(); return; }
     const tabBtn = hit('[data-tab]');
-    if (tabBtn) { tab = tabBtn.dataset.tab as typeof tab; drawDash(); void refresh(); return; }
+    if (tabBtn) { ev.preventDefault(); go(tabBtn.dataset.tab as Tab); return; }
+    const goBtn = hit('[data-go]');
+    if (goBtn) { if (goBtn.dataset.filter) prodFilter = goBtn.dataset.filter as ProdFilter; go(goBtn.dataset.go as Tab); return; }
+    const pf = hit('[data-pf]');
+    if (pf) { prodFilter = pf.dataset.pf as ProdFilter; drawDash(); return; }
+    const period = hit('[data-days]');
+    if (period) { days = Number(period.dataset.days); drawDash(); void refresh(); return; }
+    const share = hit<HTMLButtonElement>('#share');
+    if (share) {
+      const url = share.dataset.link || '';
+      if (navigator.share) { await navigator.share({ title: shop?.name, url }).catch(() => {}); }
+      else { await navigator.clipboard.writeText(url); toast(t('d.link.copied')); }
+      return;
+    }
     const copy = hit('#copy');
     if (copy) { await navigator.clipboard.writeText(copy.dataset.link || ''); toast(t('d.link.copied')); return; }
 
@@ -585,7 +630,7 @@ document.addEventListener('click', async (ev) => {
       check(await sb.from('stock').update({ quantity: next }).eq('variant_id', v.id));
       return;
     }
-    if (hit('#confirm') && shop) { check(await sb.rpc('confirm_stock', { p_shop_id: shop.id })); toast(t('p.confirmed')); return; }
+    if (hit('#confirm') && shop) { check(await sb.rpc('confirm_stock', { p_shop_id: shop.id })); toast(t('p.confirmed')); delete insights[7]; void refresh(); return; }
     if (hit('#add')) { openEditor(); return; }
     if (hit('#bulk')) { bulk = { rows: [], text: '' }; drawBulk(); return; }
     if (hit('#bk-close')) { bulk = null; $('#sheet')?.remove(); return; }
@@ -670,6 +715,11 @@ document.addEventListener('submit', async (ev) => {
 
 document.addEventListener('input', (ev) => {
   const el = ev.target as HTMLInputElement;
+  if (el.id === 'pq') {
+    prodQuery = el.value; drawDash();
+    const box = $('#pq') as HTMLInputElement; box.focus(); box.setSelectionRange(box.value.length, box.value.length);
+    return;
+  }
   if (el.id === 'o-name') { const s = $('#o-slug') as HTMLInputElement; if (!s.dataset.touched) s.value = slugify(el.value); $('#o-prev').textContent = s.value; }
   if (el.id === 'o-slug') { el.dataset.touched = '1'; el.value = el.value.toLowerCase().replace(/[^a-z0-9-]/g, ''); $('#o-prev').textContent = el.value; }
 });
@@ -686,11 +736,19 @@ document.addEventListener('change', (ev) => {
   if (el.name === 's-tpl') { const h = el.closest('.field')?.querySelector('.hint'); if (h) h.textContent = t(`tpl.${el.value}.p`); }
   if (el.id === 'switch') {
     shop = shops.find((s) => s.id === el.value) || shop;
-    inviteLink = ''; members = 0; stats = null;
+    inviteLink = ''; members = 0; insights = {}; prodFilter = 'all'; prodQuery = '';
     try { localStorage.setItem('taila_shop', shop!.id); } catch { /* ignore */ }
     void refresh(true);
   }
 });
+
+/** Switch screen; the address keeps the screen (#res, #stats…) so the back button and reloads work. */
+function go(next: Tab): void {
+  tab = next;
+  if (location.hash.slice(1) !== next) history.replaceState(null, '', `#${next}`);
+  drawDash(); scrollTo(0, 0); void refresh();
+}
+addEventListener('hashchange', () => { const h = location.hash.slice(1) as Tab; if (SELLER_TABS.some((m) => m.id === h) && h !== tab) go(h); });
 
 /** Reload what the open tab shows. New reservations are checked every 30 seconds. */
 async function refresh(force = false): Promise<void> {
@@ -698,7 +756,10 @@ async function refresh(force = false): Promise<void> {
   try {
     if (tab === 'res' || force) await loadReservations();
     if (tab === 'prod' || force) await loadProducts();
-    if (tab === 'stats') stats = check(await sb.rpc('shop_stats', { p_shop_id: shop.id, p_days: 30 })) as Stats;
+    if (tab === 'home' || tab === 'stats') {
+      const d = tab === 'home' ? 7 : days;
+      insights[d] = check(await sb.rpc('shop_insights', { p_shop_id: shop.id, p_days: d })) as Insights;
+    }
     if (tab === 'shop') {
       const row = check(await sb.from('shop_private').select('telegram_chat_id').eq('shop_id', shop.id).maybeSingle()) as { telegram_chat_id: number | null } | null;
       telegramOn = !!row?.telegram_chat_id;
@@ -728,9 +789,12 @@ async function route(): Promise<void> {
     await acceptInvite();
     await loadShops();
     if (!shop) { drawOnboard(); return; }
+    const start = location.hash.slice(1) as Tab;
+    if (SELLER_TABS.some((m) => m.id === start)) tab = start;
     await Promise.all([loadReservations(), loadProducts()]);
     drawDash();
-    timer = window.setInterval(() => { if (tab === 'res' && !document.hidden) void refresh(); }, 30000);
+    void refresh();
+    timer = window.setInterval(() => { if ((tab === 'res' || tab === 'home') && !document.hidden) { delete insights[7]; void refresh(true); } }, 60000);
   } catch (e) {
     app.innerHTML = emptyBox(errText(e), '', `<button class="btn small" type="button" onclick="location.reload()">${esc(t('retry'))}</button>`);
   }

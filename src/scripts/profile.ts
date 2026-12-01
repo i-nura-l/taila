@@ -7,6 +7,7 @@ import { t } from '../i18n';
 import { slip, card, emptyBox, errText, type Reservation } from '../lib/ui';
 import { favs, setFavs, wireFavs } from '../lib/favs';
 import { canInstall, install, onInstallChange } from '../lib/pwa';
+import { rememberRole, hadAccount } from '../lib/role';
 
 type Card = { id: string; title: string; price: number; old_price: number | null; photo: string | null; photo2: string | null; shop_name: string; sizes: string[] };
 type Alert = { variant_id: string; product_id: string; title: string; size: string; color: string; shop_name: string; in_stock: boolean; notified_at: string | null };
@@ -14,7 +15,9 @@ type Alert = { variant_id: string; product_id: string; title: string; size: stri
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 const here = `${location.origin}${BASE}my/`;
 let email = '';
-let signUp = false;
+let signUp = !hadAccount();
+/** Guests first see two buttons; the form opens when they pick one. */
+let formOpen = false;
 wireFavs();
 
 // ---------- account ----------
@@ -24,11 +27,23 @@ function drawAccount(note = ''): void {
     box.innerHTML = `<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
       <div><b>${esc(email)}</b><div class="small muted">${esc(t('pf.synced'))}</div></div>
       <button class="btn small ghost" id="out" type="button">${esc(t('sh.out'))}</button></div>
-      <div id="tg" style="margin-top:12px"></div>`;
+      <div id="tg" style="margin-top:12px"></div>
+      <div id="role" class="rolecard"></div>`;
     void drawTelegram();
+    void drawRole();
     return;
   }
-  box.innerHTML = `<h3>${esc(t('pf.why.h'))}</h3><p class="small muted" style="margin-top:4px">${esc(t('pf.why.p'))}</p>
+  if (!formOpen && !note) {
+    box.innerHTML = `<h3>${esc(t('pf.why.h'))}</h3><p class="small muted" style="margin-top:4px">${esc(t('pf.why.p'))}</p>
+      <div class="actions" style="margin-top:14px">
+        <button class="btn" type="button" data-open="in">${esc(t('s.signin'))}</button>
+        <button class="btn ghost" type="button" data-open="up">${esc(t('s.signup'))}</button></div>
+      <p class="hint" style="margin-top:12px">${esc(t('pf.one'))}</p>`;
+    return;
+  }
+  box.innerHTML = `<div class="seg wide" role="tablist" aria-label="${esc(t('s.mode'))}">
+      <button type="button" role="tab" data-open="in" aria-selected="${!signUp}">${esc(t('s.signin'))}</button>
+      <button type="button" role="tab" data-open="up" aria-selected="${signUp}">${esc(t('s.signup'))}</button></div>
     ${note ? `<p class="notice" style="margin-top:12px">${esc(note)}</p>` : ''}
     <form id="auth" novalidate>
       <label class="field"><span>${esc(t('s.email'))}</span><input class="input" name="email" type="email" autocomplete="email" required></label>
@@ -38,7 +53,24 @@ function drawAccount(note = ''): void {
     </form>
     ${!signUp ? `<a class="small" style="display:block;margin-top:10px;text-align:center" href="${esc(BASE)}reset/">${esc(t('pw.link'))}</a>` : ''}
     ${GOOGLE_SIGN_IN ? `<button class="btn ghost block" style="margin-top:10px" id="google" type="button">${esc(t('s.google'))}</button>` : ''}
-    <button class="btn ghost block" style="margin-top:10px" id="mode" type="button">${esc(t(signUp ? 's.to_in' : 's.to_up'))}</button>`;
+    <p class="hint" style="margin-top:12px">${esc(t('pf.one'))}</p>`;
+}
+
+/** Same account can run a shop: show the way to the cabinet, or how to open one. */
+async function drawRole(): Promise<void> {
+  const box = $('#role');
+  if (!box) return;
+  try {
+    const { data } = await sb.from('shop_members').select('shops(name)');
+    const names = (data || []).flatMap((r: { shops: { name: string } | { name: string }[] | null }) =>
+      Array.isArray(r.shops) ? r.shops.map((x) => x.name) : r.shops ? [r.shops.name] : []);
+    rememberRole(names.length > 0);
+    box.innerHTML = names.length
+      ? `<div><b>${esc(t('pf.role.seller', { s: names.join(', ') }))}</b><div class="small muted">${esc(t('pf.role.seller.p'))}</div></div>
+         <a class="btn small" href="${esc(BASE)}seller/">${esc(t('pf.role.open'))}</a>`
+      : `<div><b>${esc(t('pf.role.new'))}</b><div class="small muted">${esc(t('pf.role.new.p'))}</div></div>
+         <a class="btn small ghost" href="${esc(BASE)}seller/">${esc(t('pf.role.start'))}</a>`;
+  } catch { /* optional */ }
 }
 
 async function drawTelegram(): Promise<void> {
@@ -127,9 +159,10 @@ document.addEventListener('submit', async (ev) => {
 
 document.addEventListener('click', async (ev) => {
   const el = ev.target as HTMLElement;
-  if (el.closest('#mode')) { signUp = !signUp; drawAccount(); return; }
+  const open = el.closest<HTMLElement>('[data-open]');
+  if (open) { signUp = open.dataset.open === 'up'; formOpen = true; drawAccount(); ($('#auth input') as HTMLInputElement | null)?.focus(); return; }
   if (el.closest('#google')) { await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: here } }); return; }
-  if (el.closest('#out')) { await sb.auth.signOut(); return; }
+  if (el.closest('#out')) { rememberRole(null); await sb.auth.signOut(); return; }
   const un = el.closest<HTMLElement>('[data-unalert]');
   if (un) { try { await rpc('alert_set', { p_variant_id: un.dataset.unalert, p_on: false }); void drawAlerts(); } catch (e) { toast(errText(e)); } return; }
   const b = el.closest<HTMLButtonElement>('[data-cancel]');
