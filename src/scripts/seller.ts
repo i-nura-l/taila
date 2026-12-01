@@ -936,7 +936,7 @@ async function loadDemo(): Promise<void> {
 
 // In the example nothing can be changed: only moving around is allowed.
 if (DEMO) {
-  const allowed = '[data-tab],[data-go],[data-pf],[data-days],#share,#copy,a[href],#pq,#bk-close,#e-close,[data-look],#look-close,[data-reply]';
+  const allowed = '[data-tab],[data-go],[data-pf],[data-days],#share,#copy,a[href],#pq,#bk-close,#e-close,[data-look],#look-close,[data-reply],#bulk,#bk-check,#bk-file';
   document.addEventListener('click', (ev) => {
     const el = ev.target as HTMLElement;
     if (el.closest('button, [role=tab], input[type=checkbox], label') && !el.closest(allowed)) {

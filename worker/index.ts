@@ -135,7 +135,7 @@ async function withPreview(page: Response, url: URL, env: Env, shop: string | nu
 // Same security headers as public/_headers, for pages this worker builds or forwards
 // (short links, link previews, the 404 page), in case the file is not applied to them.
 const SECURITY: Record<string, string> = {
-  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://ssewcrbyowphbrdjzucf.supabase.co; connect-src 'self' https://ssewcrbyowphbrdjzucf.supabase.co wss://ssewcrbyowphbrdjzucf.supabase.co; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://ssewcrbyowphbrdjzucf.supabase.co; connect-src 'self' https://cloudflareinsights.com https://ssewcrbyowphbrdjzucf.supabase.co wss://ssewcrbyowphbrdjzucf.supabase.co; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
