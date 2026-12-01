@@ -94,10 +94,13 @@ function authError(message: string): string {
 
 function drawAuth(note = ''): void {
   const benefits = ['s.b1', 's.b2', 's.b3'];
-  app.innerHTML = `<div class="narrow seller-hero">
+  app.innerHTML = `<div class="seller-hero seller-land">
+    <div class="sl-intro">
     <h1>${esc(t('s.title2'))}</h1>
     <p class="muted" style="margin-top:6px">${esc(t('s.sub2'))}</p>
     <ul class="benefits">${benefits.map((k) => `<li><b>${esc(t(`${k}.h`))}</b><span>${esc(t(`${k}.p`))}</span></li>`).join('')}</ul>
+    </div>
+    <div class="sl-form">
     <div class="panel">
       <div class="seg wide" role="tablist" aria-label="${esc(t('s.mode'))}">
         <button type="button" role="tab" data-mode="up" aria-selected="${authMode === 'up'}">${esc(t('s.open'))}</button>
@@ -117,6 +120,7 @@ function drawAuth(note = ''): void {
     </div>
     <a class="btn ghost block" style="margin-top:14px" href="${esc(BASE)}seller/?demo=1">${esc(t('s.demo'))}</a>
     <p class="small muted" style="margin-top:16px;text-align:center">${esc(t('s.buyer'))} <a href="${esc(BASE)}my/">${esc(t('s.buyer.link'))}</a></p>
+    </div>
   </div>`;
   void googleReady().then((on) => { const b = document.getElementById('google'); if (b && on) b.hidden = false; });
 }
