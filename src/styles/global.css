@@ -388,9 +388,10 @@ button.tag.off { cursor: pointer; }
 .kpi { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 2px; min-height: 92px; }
 .kpi span { order: 0; }
 .kpi b { order: 1; font-size: 1.45rem; }
-.delta { order: 2; font-size: 0.74rem; font-weight: 750; color: var(--muted); }
-.delta.up { color: var(--ok); }
-.delta.down { color: var(--bad); }
+.kpi .delta { order: 2; font-size: 0.74rem; font-weight: 750; color: var(--muted); }
+.kpi:has(.spark) { padding-bottom: 30px; }
+.kpi .delta.up { color: var(--ok); }
+.kpi .delta.down { color: var(--bad); }
 .spark { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 26px; opacity: 0.55; }
 .spark polyline { stroke: var(--purple); stroke-width: 1.6; }
 .progress { height: 8px; border-radius: 4px; background: var(--mist); margin-top: 10px; overflow: hidden; }
@@ -448,3 +449,6 @@ button.tag.off { cursor: pointer; }
 .rolecard:empty { display: none; }
 
 .demo-note { margin-top: 12px; }
+.cab .toolbar { flex-wrap: wrap; gap: 8px; }
+.cab .toolbar .btn.small { min-height: 44px; }
+.hello { margin-top: -8px; }

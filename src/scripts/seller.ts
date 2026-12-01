@@ -265,8 +265,8 @@ const FILTERS: Record<ProdFilter, (p: ProductRow) => boolean> = {
 
 function prodHtml(): string {
   const bar = `<div class="toolbar"><button class="btn" id="add" type="button">${esc(t('p.add'))}</button>
-    <button class="btn ghost" id="bulk" type="button">${esc(t('bk.btn'))}</button>
-    ${products.length ? `<button class="btn ghost" id="confirm" type="button">${esc(t('p.confirm'))}</button>` : ''}</div>`;
+    <button class="btn small ghost" id="bulk" type="button">${esc(t('bk.btn'))}</button>
+    ${products.length ? `<button class="btn small ghost" id="confirm" type="button">${esc(t('p.confirm'))}</button>` : ''}</div>`;
   if (products.length === 0) return bar + emptyBox(t('p.empty.h'), t('p.empty.p'));
   const q = prodQuery.trim().toLowerCase();
   const list = products.filter(FILTERS[prodFilter]).filter((p) => !q || p.title.toLowerCase().includes(q));

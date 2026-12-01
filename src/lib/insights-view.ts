@@ -63,8 +63,7 @@ export function homeHtml(x: Insights, shop: { name: string; link: string }): str
     </div>` : '';
 
   const last = (k: 'views' | 'res' | 'picked') => cur.map((d) => d[k]);
-  return `<div class="hello"><h2>${esc(t('in.hello', { s: shop.name }))}</h2>
-      <p class="muted small">${esc(t('in.hello.p', { n: x.days }))}</p></div>
+  return `<p class="hello muted small">${esc(t('in.hello.p', { n: x.days }))}</p>
     <div class="panel"><h3>${esc(t('in.todo.h'))}</h3>
       ${todo.length ? todo.join('') : `<p class="allgood">✓ ${esc(t('in.todo.none'))}</p>`}
     </div>
