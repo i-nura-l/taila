@@ -18,6 +18,10 @@ const grid = $('#grid');
 const summary = $('#summary');
 const moreWrap = $('#more-wrap');
 let facetsDrawn = false;
+/** Which size type the picker shows (clothes / shoes / kids); picking a tab does not filter. */
+let activeGroup = state.sg || 'clothes';
+let lastFacets: Facets | null = null;
+const ONE_SIZE = new Set(['ЕДИНЫЙ', 'ONE', 'ONE SIZE', 'ОДИН РАЗМЕР']);
 let requestNo = 0;
 
 function chip(label: string, value: string, group: string, current: string, cls = 'chip'): string {
@@ -27,11 +31,17 @@ function chip(label: string, value: string, group: string, current: string, cls 
 function drawFacets(f: Facets): void {
   const groups = f.size_groups || {};
   const present = GROUPS.filter((g) => groups[g]?.length);
+  if (!present.includes(activeGroup)) activeGroup = present[0] || 'clothes';
+  lastFacets = f;
+  // "One size" fits everyone, so it is not something to pick.
+  const pickable = (list: string[]) => sortSizes(list).filter((s) => !ONE_SIZE.has(s.toUpperCase()));
   const current = `${state.sg}|${state.size}`;
-  $('#sizes').innerHTML = present.length
-    ? present.map((g) => `<div class="sizegroup">${present.length > 1 ? `<span class="sg-label">${esc(t(`sg.${g}`))}</span>` : ''}
-        ${sortSizes(groups[g]).map((s) => chip(s, `${g}|${s}`, 'size', current, 'tag')).join('')}</div>`).join('')
-    : sortSizes(f.sizes).map((s) => chip(s, `|${s}`, 'size', current, 'tag')).join(''); // database without groups
+  $('#sg-tabs').innerHTML = present.length > 1
+    ? present.map((g) => `<button type="button" role="tab" data-sg="${g}" aria-selected="${g === activeGroup}">${esc(t(`sg.${g}`))}</button>`).join('')
+    : '';
+  $('#sizes').innerHTML = (present.length
+    ? pickable(groups[activeGroup]).map((s) => chip(s, `${activeGroup}|${s}`, 'size', current, 'tag'))
+    : pickable(f.sizes).map((s) => chip(s, `|${s}`, 'size', current, 'tag'))).join(''); // database without groups
   // Only categories that have something in stock (all of them if the database does not say).
   const cats = f.categories ? CATEGORIES.filter((c) => f.categories!.includes(c)) : CATEGORIES;
   $('#cats').innerHTML = cats.length > 1
@@ -97,6 +107,8 @@ async function load(reset: boolean): Promise<void> {
 }
 
 document.addEventListener('click', (ev) => {
+  const tab = (ev.target as HTMLElement).closest<HTMLElement>('[data-sg]');
+  if (tab && lastFacets) { activeGroup = tab.dataset.sg!; drawFacets(lastFacets); return; }
   const el = (ev.target as HTMLElement).closest<HTMLElement>('[data-group], #reset, #retry, #more');
   if (!el) return;
   if (el.id === 'more') { state.offset += PAGE; void load(false); return; }

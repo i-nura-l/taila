@@ -22,7 +22,10 @@
 
   /* type: one family, a clear scale */
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
-  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Noto Serif', 'Times New Roman', serif;
+  /* display: page titles and section headings share the shop covers' serif, so every page
+     feels like the same atelier; buttons, labels and body stay in the system sans. */
+  --display: var(--serif);
   --fs-xs: 0.78rem; --fs-sm: 0.875rem; --fs-md: 1rem; --fs-lg: 1.2rem; --fs-xl: 1.55rem;
   --fs-2xl: clamp(1.9rem, 6.5vw, 2.9rem);
 
@@ -38,7 +41,7 @@ body { margin: 0; font: 16px/1.5 var(--font); color: var(--ink); background: var
 img { max-width: 100%; display: block; }
 a { color: var(--purple); text-underline-offset: 3px; }
 h1, h2, h3 { line-height: 1.12; margin: 0; letter-spacing: -0.02em; }
-h1 { font-size: var(--fs-2xl); font-weight: 780; }
+h1 { font-family: var(--display); font-size: var(--fs-2xl); font-weight: 700; letter-spacing: -0.01em; }
 h2 { font-size: var(--fs-xl); font-weight: 740; }
 h3 { font-size: 1.05rem; font-weight: 680; letter-spacing: -0.01em; }
 p { margin: 0; }
@@ -116,16 +119,25 @@ button.tag.off { cursor: pointer; }
 .badge.bad { background: #f7e3e6; color: var(--bad); }
 
 /* ---------- home hero ---------- */
-.hero { background: var(--plum); color: var(--white); padding: 34px 0 30px; position: relative; }
+.hero { background: var(--plum); color: var(--white); padding: 22px 0 24px; position: relative; }
 .hero::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 8px; border-bottom: var(--stitch) rgba(185, 166, 211, 0.55); }
-.hero h1 { max-width: 15ch; }
-.hero .lead { margin-top: 12px; max-width: 46ch; color: #e3daef; font-size: 1.05rem; }
-.hero .picker { margin-top: 24px; }
-.hero .picker-label { font-weight: 650; margin-bottom: 10px; }
+.hero h1 { max-width: 16ch; font-size: clamp(1.75rem, 7.4vw, 3rem); line-height: 1.05; }
+.hero .lead { margin-top: 8px; max-width: 46ch; color: #e3daef; font-size: 0.98rem; }
+.searchbar { display: flex; gap: 8px; margin-top: 16px; max-width: 640px; }
+.searchbar .input { border-color: transparent; }
+.hero .picker { margin-top: 16px; }
+.picker-head { display: flex; align-items: center; gap: 12px; justify-content: space-between; margin-bottom: 10px; }
+.hero .picker-label { font-weight: 650; font-size: 0.95rem; }
+.sg-tabs { display: inline-flex; background: rgba(255, 255, 255, 0.1); border-radius: 999px; padding: 3px; gap: 2px; }
+.sg-tabs button { border: 0; background: none; color: #e3daef; font: inherit; font-size: 0.8rem; font-weight: 650; padding: 6px 11px; border-radius: 999px; cursor: pointer; min-height: 32px; }
+.sg-tabs button[aria-selected='true'] { background: var(--white); color: var(--plum); }
+.sizes-row { gap: 8px; }
+.sizes-row .tag { flex: none; }
 .hero .tag { background: transparent; color: var(--white); border-color: var(--lilac); }
 .hero .tag[aria-pressed='true'] { background: var(--white); color: var(--plum); border-color: var(--white); }
-.searchbar { display: flex; gap: 8px; margin-top: 18px; }
-.searchbar .input { border-color: transparent; }
+@media (min-width: 760px) { .hero { padding: 40px 0 34px; } .hero .lead { font-size: 1.05rem; } .picker-head { justify-content: flex-start; } }
+.grid-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.grid-head h2 { font-size: 1.35rem; }
 .filters { padding: 14px 0 4px; display: grid; gap: 10px; }
 
 /* ---------- product grid and card ---------- */
@@ -264,7 +276,7 @@ button.tag.off { cursor: pointer; }
 @media (min-width: 820px) { .item { grid-template-columns: 1fr 1fr; gap: 36px; padding-bottom: 40px; } }
 .gallery { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: var(--r); scrollbar-width: none; }
 .gallery::-webkit-scrollbar { display: none; }
-.gallery img { flex: 0 0 100%; aspect-ratio: 3 / 4; max-height: 56vh; object-fit: cover; scroll-snap-align: start; background: var(--mist); border-radius: var(--r); }
+.gallery img { flex: 0 0 100%; aspect-ratio: 3 / 4; max-height: 50vh; object-fit: cover; scroll-snap-align: start; background: var(--mist); border-radius: var(--r); }
 @media (min-width: 820px) { .gallery img { max-height: none; } }
 .price { font-size: 1.6rem; font-weight: 780; margin-top: 6px; }
 .price s { font-size: 1rem; font-weight: 500; color: var(--muted); margin-left: 8px; }
@@ -505,3 +517,26 @@ form.ratebox { display: grid; }
 .lp.on { border-color: var(--purple); background: var(--mist); }
 .lp img { width: 44px; height: 58px; object-fit: cover; border-radius: 6px; background: var(--mist); }
 .lp input { width: 20px; height: 20px; }
+
+/* ---------- design pass, 1 Dec ---------- */
+/* Section and page headings in the display serif (same voice as shop covers). */
+h2, .pagehead h1, .cab-title, .grid-head h2, .looks-strip h2, .reviews h2, .section h2, .band h2, .seller-hero h1, .slip h2 { font-family: var(--display); font-weight: 700; letter-spacing: -0.005em; }
+.panel h3, .sheet-head b, .stylebox h3 { font-family: var(--font); }
+/* A horizontal row that continues off-screen fades at the right edge, so people know to swipe. */
+@media (max-width: 899px) {
+  .scroller { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); padding-right: 24px; }
+}
+/* Item page on phones: the reserve bar is fixed, so leave room for it before the footer. */
+@media (max-width: 819px) { body:has(.reservebar) { padding-bottom: calc(var(--tabbar-h) + 96px + env(safe-area-inset-bottom)); } .item { padding-bottom: 24px; } }
+.price { font-family: var(--font); letter-spacing: -0.01em; }
+/* Tab bar: slightly larger labels for readability. */
+.tabbar a { font-size: 0.72rem; }
+/* Empty states and notices breathe a little more. */
+.notice { line-height: 1.45; }
+/* Shop cover on phones: WhatsApp is the main action and gets its own full row;
+   map / Instagram / call share the row below in equal parts instead of wrapping unevenly. */
+@media (max-width: 559px) {
+  .shop-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+  .shop-actions .btn:not(.ghost) { grid-column: 1 / -1; grid-row: 1; }
+  .shop-actions .btn { padding-inline: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}

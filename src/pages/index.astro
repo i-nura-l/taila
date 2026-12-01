@@ -11,15 +11,18 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
       <p class="lead" data-t="home.lead">
         Смотрите, что сегодня в наличии в магазинах Бишкека, и бронируйте вещь до поездки.
       </p>
-      <div class="picker">
-        <div class="picker-label" data-t="home.pick">Какой у вас размер?</div>
-        <div class="tags" id="sizes" aria-label="Размер"></div>
-      </div>
       <form class="searchbar" id="search" role="search">
         <input class="input" id="q" type="search" enterkeyhint="search" autocomplete="off"
           placeholder="Платье, пальто, чепкен…" data-t-ph="home.search" aria-label="Поиск" />
         <button class="btn" type="submit" data-t="home.find">Найти</button>
       </form>
+      <div class="picker">
+        <div class="picker-head">
+          <span class="picker-label" data-t="home.pick2">Ваш размер</span>
+          <div class="sg-tabs" id="sg-tabs" role="tablist" aria-label="Тип размера"></div>
+        </div>
+        <div class="scroller sizes-row" id="sizes" aria-label="Размер"></div>
+      </div>
     </div>
   </section>
 
@@ -28,7 +31,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
       <div class="scroller" id="cats"></div>
       <div class="scroller" id="districts"></div>
     </div>
-    <div class="small muted" id="summary" aria-live="polite"></div>
+    <div class="grid-head"><h2 data-t="home.instock">Сейчас в наличии</h2><span class="small muted" id="summary" aria-live="polite"></span></div>
     <div class="grid" id="grid">
       {Array.from({ length: 6 }).map(() => <div class="card skeleton"><div class="ph"></div></div>)}
     </div>
