@@ -13,9 +13,9 @@ export const stars = (n: number) => `<span class="stars" aria-label="${esc(t('rv
 const date = (iso: string) => new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
 
 /** One look: the outfit picture and the tagged items, each with its sizes in stock today. */
-export function lookCard(l: Look, opts: { shop?: boolean } = {}): string {
+export function lookCard(l: Look, opts: { shop?: boolean; eager?: boolean } = {}): string {
   return `<article class="look">
-    <img class="look-ph" src="${esc(photoUrl(l.photo, 'l'))}" alt="${esc(l.caption || t('lk.alt'))}" width="300" height="400" loading="lazy">
+    <img class="look-ph" src="${esc(photoUrl(l.photo, 'l'))}" alt="${esc(l.caption || t('lk.alt'))}" width="300" height="400" loading="${opts.eager ? 'eager' : 'lazy'}">
     <div class="look-body">
       ${opts.shop !== false ? `<a class="look-shop" href="${esc(shopUrl(l.shop.slug))}" style="--brand:${esc(l.shop.brand_color)}">${esc(l.shop.name)}</a>` : ''}
       ${l.caption ? `<p>${esc(l.caption)}</p>` : ''}

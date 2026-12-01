@@ -18,7 +18,7 @@ async function load(): Promise<void> {
     if (!list.length && !last) {
       feed.innerHTML = emptyBox(t('lk.empty.h'), t('lk.empty.p'), `<a class="btn small" href="${BASE}shops/">${esc(t('lk.cta'))}</a>`);
     }
-    feed.insertAdjacentHTML('beforeend', list.map((l) => lookCard(l)).join(''));
+    feed.insertAdjacentHTML('beforeend', list.map((l, i) => lookCard(l, { eager: !last && i < 2 })).join(''));
     last = list.length ? list[list.length - 1].created_at : last;
     more.hidden = list.length < 12;
   } catch (e) {
