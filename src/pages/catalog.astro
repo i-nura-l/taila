@@ -1,0 +1,51 @@
+---
+// Catalogue: everything in stock across TAILA shops. Size and district sit behind a
+// filter button so the page opens on clothes, not on a wall of size buttons.
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Каталог — TAILA" nav="catalog"
+  description="Одежда в наличии в магазинах Бишкека: выберите размер и район, забронируйте вещь до поездки.">
+  <div class="wrap">
+    <div class="pagehead">
+      <h1 data-t="ct.h1">Каталог</h1>
+      <p data-t="ct.p">Вещи, которые сегодня есть в магазинах TAILA. Укажите размер — покажем только то, что вам подойдёт.</p>
+    </div>
+    <form class="searchbar catsearch" id="search" role="search">
+      <input class="input" id="q" type="search" enterkeyhint="search" autocomplete="off"
+        placeholder="Платье, пальто, чепкен…" data-t-ph="home.search" aria-label="Поиск" />
+      <button class="btn" type="submit" data-t="home.find">Найти</button>
+    </form>
+    <div class="filterbar">
+      <button class="fbtn" id="fbtn" type="button" aria-expanded="false" aria-controls="fpanel">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+        <span id="fbtn-label" data-t="ct.filter">Размер и район</span>
+      </button>
+      <div class="scroller" id="cats"></div>
+    </div>
+    <div class="fpanel" id="fpanel" hidden>
+      <div class="picker-head">
+        <b data-t="home.pick2">Ваш размер</b>
+        <div class="sg-tabs light" id="sg-tabs" role="tablist" aria-label="Тип размера"></div>
+      </div>
+      <div class="tags" id="sizes" aria-label="Размер"></div>
+      <b class="fp-h" data-t="ct.district">Район</b>
+      <div class="tags" id="districts"></div>
+      <div class="fp-actions">
+        <button class="btn ghost small" id="freset" type="button" data-t="home.reset">Сбросить фильтры</button>
+        <button class="btn small" id="fclose" type="button" data-t="ct.show">Готово</button>
+      </div>
+    </div>
+    <div class="grid-head"><h2 data-t="home.instock">Сейчас в наличии</h2><span class="small muted" id="summary" aria-live="polite"></span></div>
+    <div class="grid" id="grid">
+      {Array.from({ length: 6 }).map(() => <div class="card skeleton"><div class="ph"></div></div>)}
+    </div>
+    <div id="more-wrap" hidden>
+      <button class="btn ghost block" id="more" type="button" data-t="home.more">Показать ещё</button>
+    </div>
+  </div>
+
+  <script>
+    import '../scripts/catalog.ts';
+  </script>
+</Base>

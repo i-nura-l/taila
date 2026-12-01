@@ -1,0 +1,113 @@
+---
+// About: one page for partners, grant judges and investors. Problem, solution, market,
+// business model, honest stage, plan with gates, costs, team.
+import Base from '../layouts/Base.astro';
+import { FACTS as facts } from '../lib/facts';
+import { CONTACT } from '../config';
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+
+// Phases and the gate each one must pass (same as the project roadmap).
+const plan = [
+  { when: 'Декабрь 2026', k: 'ab.p1', what: 'Пилот: первые магазины Бишкека', gate: '5 магазинов, 100 товаров, 10 броней' },
+  { when: 'Январь–февраль 2027', k: 'ab.p2', what: 'Поиск по всему городу, импорт из Excel', gate: '20 магазинов, 1 000 товаров' },
+  { when: 'Март–апрель 2027', k: 'ab.p3', what: 'Гардероб и образы для покупателей', gate: '500 активных покупателей в месяц' },
+  { when: 'Май–июль 2027', k: 'ab.p4', what: 'Опт и первые платные функции', gate: '5 платящих магазинов' },
+  { when: 'С августа 2027', k: 'ab.p5', what: 'Ош, затем покупатели из Алматы и Ташкента', gate: '' },
+];
+const contact = CONTACT ? (CONTACT.includes('@') && !CONTACT.startsWith('@') ? `mailto:${CONTACT}` : `https://t.me/${CONTACT.replace(/^@/, '')}`) : '';
+---
+
+<Base title="О проекте — TAILA" nav="none" ownKy
+  description="TAILA — кыргызская платформа: размеры одежды в наличии в магазинах Бишкека и бронь. Проблема, рынок, модель, стадия и план.">
+  <article class="wrap about">
+    <header class="pagehead">
+      <h1 data-t="ab.h1">О проекте TAILA</h1>
+      <p class="ab-lead" data-t="ab.lead">TAILA — кыргызская платформа, которая показывает, какие размеры одежды есть в магазинах прямо сейчас, и позволяет их забронировать. Мы экономим время покупателей и даём небольшим продавцам свой онлайн-канал без комиссий.</p>
+    </header>
+
+    <section>
+      <h2 data-t="ab.prob.h">Проблема</h2>
+      <p data-t="ab.prob.1">В Бишкеке одежду продают в основном через Instagram и рынки. Ни одна система магазина не показывает покупателю, какой размер есть прямо сейчас. Покупатель пишет в директ и ждёт ответа — или едет и узнаёт, что размера нет.</p>
+      <p data-t="ab.prob.2">Продавец тратит часы на одни и те же ответы. Большие маркетплейсы для маленького магазина дороги: комиссия, требования к складу, ценовая гонка.</p>
+    </section>
+
+    <section>
+      <h2 data-t="ab.sol.h">Решение</h2>
+      <p data-t="ab.sol.1">У каждого магазина — бесплатная страница с размерами и наличием, кнопкой брони и уведомлением в Telegram. Все страницы вместе образуют каталог города с поиском по размеру.</p>
+      <p data-t="ab.sol.2">Оплата — в магазине. TAILA не касается денег: это снижает риск для магазина и юридическую нагрузку для нас.</p>
+    </section>
+
+    <section>
+      <h2 data-t="ab.mkt.h">Рынок и почему сейчас</h2>
+      <div class="ln-facts">
+        {facts.map((f) => (
+          <div class="fact">
+            <div class="fact-n">{f.n}</div>
+            <p data-t={f.k}>{f.text}</p>
+            <a class="fact-src" href={f.url} target="_blank" rel="noopener">{f.src}</a>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section>
+      <h2 data-t="ab.model.h">Модель дохода</h2>
+      <p data-t="ab.model.1">Основные функции бесплатны всегда — так магазины приходят без риска, а каталог наполняется.</p>
+      <p data-t="ab.model.2">Доход — позже, когда наберётся сеть магазинов: синхронизация со складской программой или Excel, продвижение в поиске, оптовые заявки для швейных цехов, расширенная аналитика.</p>
+      <p data-t="ab.model.3">Платежи в первый год не принимаем.</p>
+    </section>
+
+    <section>
+      <h2 data-t="ab.stage.h">Стадия</h2>
+      <p data-t="ab.stage.1">Продукт работает: taila.page. Пилот в Бишкеке (декабрь 2026): подключаем первые магазины.</p>
+      <p><b data-t="ab.built.h">Уже готово:</b></p>
+      <ul class="ab-list">
+        <li data-t="ab.b1">страница магазина: 3 шаблона, коллекции, размеры и наличие</li>
+        <li data-t="ab.b2">каталог по всем магазинам: размер, район, категория</li>
+        <li data-t="ab.b3">бронь и уведомления в Telegram, подтверждение одной кнопкой</li>
+        <li data-t="ab.b4">кабинет продавца: аналитика, прогноз на неделю, спрос на размеры в городе</li>
+        <li data-t="ab.b5">ИИ-помощник, который заполняет описание товара по фото</li>
+        <li data-t="ab.b6">установка как приложение, русский и кыргызский языки</li>
+      </ul>
+      <p class="ab-honest" data-t="ab.not">Пока нет: реальных продаж и выручки. Это следующий шаг — цифры появятся здесь.</p>
+    </section>
+
+    <section>
+      <h2 data-t="ab.plan.h">План</h2>
+      <ol class="ab-plan">
+        {plan.map((p) => (
+          <li>
+            <span class="when" data-t={`${p.k}w`}>{p.when}</span>
+            <b data-t={p.k}>{p.what}</b>
+            {p.gate && <span class="gate" data-t={`${p.k}g`}>{p.gate}</span>}
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section>
+      <h2 data-t="ab.cost.h">Затраты</h2>
+      <p data-t="ab.cost.1">Платформа работает на бесплатных тарифах Cloudflare и Supabase. Примерно до 20 магазинов инфраструктура почти ничего не стоит; первый расход — хранилище для фотографий.</p>
+    </section>
+
+    <section>
+      <h2 data-t="ab.team.h">Команда</h2>
+      <p data-t="ab.team.1">Основатель и разработчик — студент из Бишкека. Делает продукт сам: база данных, сайт, кабинет продавца.</p>
+      <p data-t="ab.team.2">Открыты к партнёрству с теми, кто знает торговлю одеждой.</p>
+      {contact && <p><a href={contact}>{CONTACT}</a></p>}
+    </section>
+
+    <section class="ab-cta">
+      <h2 data-t="ab.cta.h">Посмотреть продукт</h2>
+      <div class="ln-ctas">
+        <a class="btn" href={`${base}catalog/`} data-t="ab.cta.1">Каталог</a>
+        <a class="btn ghost" href={`${base}seller/?demo=1`} data-t="ab.cta.2">Пример кабинета</a>
+      </div>
+    </section>
+  </article>
+
+  <script>
+    import { applyKy, kyAbout, kyLanding } from '../lib/ky-pages';
+    applyKy({ ...kyLanding, ...kyAbout });
+  </script>
+</Base>

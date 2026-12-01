@@ -16,6 +16,7 @@ const ru: Record<string, string> = {
   'cat.national': 'Национальная', 'cat.accessory': 'Аксессуары', 'cat.other': 'Другое',
   'kind.shop': 'Магазин', 'kind.stall': 'Точка на рынке', 'kind.sewing': 'Швейный цех',
   'home.pick2': 'Ваш размер', 'home.instock': 'Сейчас в наличии',
+  'ct.filter': 'Размер и район', 'ct.onedistrict': 'Пока все магазины в одном районе.',
   'home.count': 'Найдено: {n}', 'home.empty.h': 'С такими условиями ничего нет',
   'home.empty.p': 'Уберите размер или район — покажем больше.', 'home.reset': 'Сбросить фильтры',
   'home.items': 'Товаров: {n}', 'home.alld': 'Все районы',
@@ -48,7 +49,7 @@ const ru: Record<string, string> = {
   'inv.signin': 'Войдите или зарегистрируйтесь, чтобы принять магазин по приглашению.',
   'demo.note': 'Это демо-магазин: товары и наличие вымышленные.',
   'shop.notfound.h': 'Такого магазина нет', 'shop.notfound.p': 'Проверьте ссылку или найдите магазин на главной.',
-  'home.link': 'На главную', 'shop.wa': 'Написать в WhatsApp', 'shop.call': 'Позвонить',
+  'home.link': 'В каталог', 'shop.wa': 'Написать в WhatsApp', 'shop.call': 'Позвонить',
   'shop.empty': 'В магазине пока нет товаров.', 'shop.allsizes': 'Все размеры',
   'item.notfound.h': 'Товар не найден', 'item.notfound.p': 'Возможно, продавец его скрыл.',
   'item.size': 'Размер', 'item.choose': 'Выберите размер', 'item.last': 'последний',
@@ -257,6 +258,9 @@ const ky: Record<string, string> = {
   'cat.national': 'Улуттук кийим', 'cat.accessory': 'Аксессуарлар', 'cat.other': 'Башка',
   'kind.shop': 'Дүкөн', 'kind.stall': 'Базардагы орун', 'kind.sewing': 'Тигүү цехи',
   'home.pick2': 'Сиздин өлчөм', 'home.instock': 'Азыр бар',
+  'ct.filter': 'Өлчөм жана район', 'ct.onedistrict': 'Азырынча бардык дүкөндөр бир райондо.',
+  'ct.h1': 'Каталог', 'ct.p': 'TAILA дүкөндөрүндө бүгүн бар буюмдар. Өлчөмүңүздү тандаңыз — сизге туура келгенин гана көрсөтөбүз.',
+  'ct.district': 'Район', 'ct.show': 'Даяр', 'nav.catalog': 'Каталог',
   'home.count': 'Табылды: {n}', 'home.empty.h': 'Мындай шарт менен эч нерсе табылган жок',
   'home.empty.p': 'Өлчөмдү же районду алып салыңыз — көбүрөөк көрсөтөбүз.', 'home.reset': 'Чыпкаларды тазалоо',
   'home.items': 'Товарлар: {n}', 'home.alld': 'Бардык райондор',
@@ -290,7 +294,7 @@ const ky: Record<string, string> = {
   'foot.privacy': 'Купуялуулук',
   'demo.note': 'Бул демо-дүкөн: товарлар жана калдыктар ойдон чыгарылган.',
   'shop.notfound.h': 'Мындай дүкөн жок', 'shop.notfound.p': 'Шилтемени текшериңиз же дүкөндү башкы беттен издеңиз.',
-  'home.link': 'Башкы бетке', 'shop.wa': 'WhatsApp аркылуу жазуу', 'shop.call': 'Чалуу',
+  'home.link': 'Каталогго', 'shop.wa': 'WhatsApp аркылуу жазуу', 'shop.call': 'Чалуу',
   'shop.empty': 'Дүкөндө азырынча товар жок.', 'shop.allsizes': 'Бардык өлчөмдөр',
   'item.notfound.h': 'Товар табылган жок', 'item.notfound.p': 'Балким, сатуучу аны жашырып койгон.',
   'item.size': 'Өлчөм', 'item.choose': 'Өлчөмдү тандаңыз', 'item.last': 'акыркысы',
@@ -344,7 +348,7 @@ const ky: Record<string, string> = {
   'sh.hold': 'Бронду канча саат сактоо', 'sh.pub': 'Дүкөн кардарларга көрүнөт',
   'sh.tg.h': 'Telegram билдирмелери', 'sh.tg.on': 'Туташтырылган', 'sh.tg.btn': 'Telegram туташтыруу',
   'sh.tg.soon': 'Жакында: бот даярдалып жатат. Азырынча брондор «Брондор» бөлүмүндө көрүнөт.', 'sh.out': 'Чыгуу',
-  'nav.home': 'Башкы бет', 'nav.shops': 'Дүкөндөр', 'nav.wardrobe': 'Гардероб', 'nav.looks': 'Образдар', 'nav.profile': 'Профиль',
+  'nav.about': 'Долбоор жөнүндө', 'nav.home': 'Башкы бет', 'nav.shops': 'Дүкөндөр', 'nav.wardrobe': 'Гардероб', 'nav.looks': 'Образдар', 'nav.profile': 'Профиль',
   'flag.new': 'Жаңы', 'col.new': 'Жаңылар', 'col.sale': 'Арзандатуу', 'col.label': 'Коллекциялар',
   'sort.label': 'Иреттөө', 'sort.new': 'Адегенде жаңылар', 'sort.cheap': 'Адегенде арзаны', 'sort.dear': 'Адегенде кымбаты',
   'shop.nomatch': 'Башка өлчөмдү же коллекцияны тандаңыз.',
@@ -508,7 +512,8 @@ export function initI18n(): void {
       if (v) el.placeholder = v;
     });
   }
-  document.documentElement.classList.remove('ky-pending');
+  // Pages with their own Kyrgyz text (landing, about) reveal themselves after translating.
+  if (!document.documentElement.hasAttribute('data-own-ky')) document.documentElement.classList.remove('ky-pending');
   const btn = document.querySelector<HTMLButtonElement>('#lang');
   if (btn) {
     btn.textContent = lang === 'ky' ? 'Русский' : 'Кыргызча';

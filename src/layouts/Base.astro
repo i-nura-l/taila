@@ -2,7 +2,7 @@
 // The frame around every page: head tags, top bar, bottom menu (phones), footer.
 import '../styles/global.css';
 
-type Section = 'home' | 'shops' | 'wardrobe' | 'looks' | 'profile' | 'none';
+type Section = 'home' | 'catalog' | 'shops' | 'wardrobe' | 'looks' | 'profile' | 'none';
 interface Props {
   title: string;
   description?: string;
@@ -10,20 +10,23 @@ interface Props {
   nav?: Section;
   /** 'seller' = the cabinet: no shopper menu (the cabinet draws its own). */
   app?: 'shopper' | 'seller';
+  /** The page translates its own Kyrgyz text (landing, about), so the shared code must not reveal it early. */
+  ownKy?: boolean;
 }
 const {
   title,
   description = 'TAILA — страницы магазинов одежды Бишкека: размеры в наличии сегодня и бронь до поездки.',
   nav = 'none',
   app = 'shopper',
+  ownKy = false,
 } = Astro.props;
 const seller = app === 'seller';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 
 // The five sections of the app. Icons are simple line drawings so they stay tiny.
 const menu: { id: Section; href: string; t: string; label: string; icon: string }[] = [
-  { id: 'home', href: base, t: 'nav.home', label: 'Главная',
-    icon: '<path d="M4 10.5 12 4l8 6.5V20H14v-5h-4v5H4z"/>' },
+  { id: 'catalog', href: `${base}catalog/`, t: 'nav.catalog', label: 'Каталог',
+    icon: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>' },
   { id: 'shops', href: `${base}shops/`, t: 'nav.shops', label: 'Магазины',
     icon: '<path d="M4 9h16l-1.2-4H5.2zM5 9v11h14V9M9 20v-6h6v6"/>' },
   { id: 'wardrobe', href: `${base}wardrobe/`, t: 'nav.wardrobe', label: 'Гардероб',
@@ -36,7 +39,7 @@ const menu: { id: Section; href: string; t: string; label: string; icon: string 
 ---
 
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-own-ky={ownKy ? '' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -82,7 +85,9 @@ const menu: { id: Section; href: string; t: string; label: string; icon: string 
     <footer class="foot">
       <div class="wrap">
         <span data-t="foot.about">TAILA — страницы магазинов одежды Бишкека с размерами в наличии.</span>
+        <a href={`${base}catalog/`} data-t="nav.catalog">Каталог</a>
         <a href={`${base}seller/`} data-t="nav.seller">Для магазинов</a>
+        <a href={`${base}about/`} data-t="nav.about">О проекте</a>
         <a href={`${base}privacy/`} data-t="foot.privacy">Конфиденциальность</a>
       </div>
     </footer>

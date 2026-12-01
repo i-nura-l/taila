@@ -144,7 +144,7 @@ async function load(): Promise<void> {
   try {
     data = /^[0-9a-f-]{36}$/i.test(id) ? await rpc<Data>('get_item', { p_id: id }) : null;
     if (!data) {
-      app.innerHTML = emptyBox(t('item.notfound.h'), t('item.notfound.p'), `<a class="btn small" href="${BASE}">${esc(t('home.link'))}</a>`);
+      app.innerHTML = emptyBox(t('item.notfound.h'), t('item.notfound.p'), `<a class="btn small" href="${BASE}catalog/">${esc(t('home.link'))}</a>`);
       return;
     }
     // If only one size is in stock, choose it for the shopper.

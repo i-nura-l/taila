@@ -1,4 +1,4 @@
-// Home page: one database call returns the items and the filter choices.
+// Catalogue page: one database call returns the items and the filter choices.
 import { rpc, esc, sortSizes, qs, $ } from '../lib/api';
 import { t } from '../i18n';
 import { card, skeleton, emptyBox, errText, CATEGORIES, shopUrl } from '../lib/ui';
@@ -48,11 +48,8 @@ function drawFacets(f: Facets): void {
     ? chip(t('all'), '', 'category', state.category) + cats.map((c) => chip(t(`cat.${c}`), c, 'category', state.category)).join('')
     : '';
   $('#districts').innerHTML = f.districts.length > 1
-    ? chip(t('home.alld'), '', 'district', state.district) + f.districts.map((d) => chip(d, d, 'district', state.district)).join('')
-    : '';
-  $('#shops').innerHTML = f.shops.map((s) => `<a class="shoprow" href="${shopUrl(s.slug)}">
-      <span><b>${esc(s.name)}</b><span class="small muted">${esc([t(`kind.${s.kind}`), s.district].filter(Boolean).join(', '))}</span></span>
-      <span class="small muted">${esc(t('home.items', { n: s.count }))}</span></a>`).join('');
+    ? chip(t('home.alld'), '', 'district', state.district, 'tag') + f.districts.map((d) => chip(d, d, 'district', state.district, 'tag')).join('')
+    : `<span class="small muted">${esc(t('ct.onedistrict'))}</span>`;
   facetsDrawn = true;
 }
 
@@ -67,7 +64,15 @@ function syncUrl(): void {
   history.replaceState(null, '', s ? `?${s}` : location.pathname);
 }
 
+/** The filter button says what is chosen ("M · Дордой"), or just "Размер и район". */
+function filterLabel(): void {
+  const parts = [state.size, state.district].filter(Boolean);
+  $('#fbtn-label').textContent = parts.length ? parts.join(' · ') : t('ct.filter');
+  $('#fbtn').classList.toggle('on', parts.length > 0);
+}
+
 function markPressed(): void {
+  filterLabel();
   document.querySelectorAll<HTMLElement>('[data-group]').forEach((b) => {
     const key = b.dataset.group as 'size' | 'district' | 'category';
     const now = key === 'size' ? `${state.sg}|${state.size}` : state[key];
@@ -106,13 +111,21 @@ async function load(reset: boolean): Promise<void> {
   }
 }
 
+function openPanel(open: boolean): void {
+  $('#fpanel').hidden = !open;
+  $('#fbtn').setAttribute('aria-expanded', String(open));
+}
+
 document.addEventListener('click', (ev) => {
+  const target = ev.target as HTMLElement;
+  if (target.closest('#fbtn')) { openPanel(!!$('#fpanel').hidden); return; }
+  if (target.closest('#fclose')) { openPanel(false); $('#grid').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   const tab = (ev.target as HTMLElement).closest<HTMLElement>('[data-sg]');
   if (tab && lastFacets) { activeGroup = tab.dataset.sg!; drawFacets(lastFacets); return; }
-  const el = (ev.target as HTMLElement).closest<HTMLElement>('[data-group], #reset, #retry, #more');
+  const el = (ev.target as HTMLElement).closest<HTMLElement>('[data-group], #reset, #freset, #retry, #more');
   if (!el) return;
   if (el.id === 'more') { state.offset += PAGE; void load(false); return; }
-  if (el.id === 'reset') { state.q = state.size = state.sg = state.district = state.category = ''; ($('#q') as HTMLInputElement).value = ''; }
+  if (el.id === 'reset' || el.id === 'freset') { state.q = state.size = state.sg = state.district = state.category = ''; ($('#q') as HTMLInputElement).value = ''; }
   else if (el.dataset.group === 'size') {
     const [g, s] = (el.dataset.value || '|').split('|');
     const same = g === state.sg && s === state.size; // tapping the chosen size again clears it
@@ -126,7 +139,8 @@ document.addEventListener('click', (ev) => {
     const v = el.dataset.value || '';
     state[key] = state[key] === v ? '' : v;
   }
-  markPressed(); syncUrl(); void load(true);
+  markPressed(); syncUrl(); filterLabel();
+void load(true);
 });
 
 let typing = 0;
@@ -139,8 +153,10 @@ input.addEventListener('input', () => {
 $('#search').addEventListener('submit', (ev) => {
   ev.preventDefault();
   clearTimeout(typing);
-  state.q = input.value.trim(); syncUrl(); void load(true);
+  state.q = input.value.trim(); syncUrl(); filterLabel();
+void load(true);
   input.blur();
 });
 
+filterLabel();
 void load(true);

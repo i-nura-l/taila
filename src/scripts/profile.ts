@@ -169,7 +169,7 @@ function paintReservations(): void {
   app.innerHTML = lastList.length
     ? active.map((r) => `<div class="slipwrap">${slip(r)}</div>`).join('')
       + (past.length ? `<h3 class="hist-h">${esc(t('my.history'))}</h3><div class="hist-list">${past.map(pastRow).join('')}</div>` : '')
-    : emptyBox(t('my.empty.h'), t('my.empty.p'), `<a class="btn small" href="${BASE}">${esc(t('home.link'))}</a>`);
+    : emptyBox(t('my.empty.h'), t('my.empty.p'), `<a class="btn small" href="${BASE}catalog/">${esc(t('home.link'))}</a>`);
 }
 
 // ---------- sections ----------

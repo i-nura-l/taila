@@ -2,7 +2,7 @@
 export function GET() {
   const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
   return new Response(JSON.stringify({
-    name: 'TAILA', short_name: 'TAILA', lang: 'ru', start_url: base, scope: base,
+    name: 'TAILA', short_name: 'TAILA', lang: 'ru', start_url: `${base}catalog/`, scope: base,
     display: 'standalone', background_color: '#FBFAFD', theme_color: '#644C7D',
     icons: [
       { src: `${base}icon-192.png`, sizes: '192x192', type: 'image/png' },

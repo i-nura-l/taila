@@ -1,73 +1,171 @@
 ---
-// Home: pick your size, see what is in stock across shops.
+// Front page: what TAILA is, for shoppers and for shops, live proof that it works,
+// why now (sourced numbers), what we believe in, and where it is going.
+// The catalogue (search by size) lives at /catalog/.
 import Base from '../layouts/Base.astro';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+
+import { FACTS as facts } from '../lib/facts';
 ---
 
-<Base title="TAILA — ваш размер в магазинах Бишкека" nav="home">
-  <section class="hero">
-    <div class="wrap">
-      <h1 data-t="home.h1">Ваш размер есть в магазине рядом</h1>
-      <p class="lead" data-t="home.lead">
-        Смотрите, что сегодня в наличии в магазинах Бишкека, и бронируйте вещь до поездки.
-      </p>
-      <form class="searchbar" id="search" role="search">
-        <input class="input" id="q" type="search" enterkeyhint="search" autocomplete="off"
-          placeholder="Платье, пальто, чепкен…" data-t-ph="home.search" aria-label="Поиск" />
-        <button class="btn" type="submit" data-t="home.find">Найти</button>
-      </form>
-      <div class="picker">
-        <div class="picker-head">
-          <span class="picker-label" data-t="home.pick2">Ваш размер</span>
-          <div class="sg-tabs" id="sg-tabs" role="tablist" aria-label="Тип размера"></div>
+<Base title="TAILA — одежда Бишкека с размерами в наличии" nav="home" ownKy
+  description="TAILA показывает, какие размеры есть в магазинах одежды Бишкека прямо сейчас, и позволяет забронировать вещь до поездки. Бесплатно для покупателей и магазинов.">
+
+  <!-- 1. What it is, in one look -->
+  <section class="ln-hero">
+    <div class="wrap ln-hero-in">
+      <div class="ln-hero-text">
+        <h1 data-t="ln.h1">Есть ли ваш размер — видно до поездки в магазин</h1>
+        <p class="ln-lead" data-t="ln.lead">TAILA собирает магазины одежды Бишкека в одном месте: что сегодня в наличии, в каких размерах и где. Нашли вещь — бронируйте, магазин отложит её на 12 часов.</p>
+        <div class="ln-ctas">
+          <a class="btn" href={`${base}catalog/`} data-t="ln.cta.shop">Смотреть каталог</a>
+          <a class="btn ghost" href={`${base}seller/`} data-t="ln.cta.sell">Я продаю одежду</a>
         </div>
-        <div class="scroller sizes-row" id="sizes" aria-label="Размер"></div>
+        <p class="ln-free" data-t="ln.free">Бесплатно для покупателей и магазинов. Оплата — в магазине, при получении.</p>
+      </div>
+
+      <!-- The product in one picture: a sewn-in label that knows what is in stock. -->
+      <div class="hangtag" aria-hidden="true">
+        <span class="ht-hole"></span>
+        <div class="ht-shop" data-t="ln.tag.shop">Aiym Style · Аламедин</div>
+        <div class="ht-title" data-t="ln.tag.title">Пальто прямое, шерсть</div>
+        <div class="ht-price">4 900 сом</div>
+        <div class="ht-sizes">
+          <span class="ok">42</span><span class="last">44<i data-t="ln.tag.last">последний</i></span><span class="gone">46</span><span class="ok">48</span>
+        </div>
+        <div class="ht-fresh" data-t="ln.tag.fresh">Наличие подтверждено сегодня в 10:14</div>
+        <div class="ht-btn" data-t="ln.tag.btn">Забронировать 44</div>
       </div>
     </div>
   </section>
 
-  <div class="wrap">
-    <div class="filters">
-      <div class="scroller" id="cats"></div>
-      <div class="scroller" id="districts"></div>
+  <!-- 2. The problem, as people live it -->
+  <section class="ln-sec">
+    <div class="wrap ln-two">
+      <div>
+        <h2 data-t="ln.p.h">Сейчас одежду покупают через переписку</h2>
+        <p class="ln-p" data-t="ln.p.1">Покупатель пишет в директ, ждёт ответа часами, едет на рынок — а размера уже нет. Продавец весь день отвечает на одни и те же вопросы вместо того, чтобы продавать.</p>
+        <p class="ln-p" data-t="ln.p.2">TAILA показывает наличие сразу. Этот разговор больше не нужен.</p>
+      </div>
+      <div class="chat" aria-hidden="true">
+        <div class="msg me" data-t="ln.c1">Здравствуйте! Пальто в 44 есть?</div>
+        <div class="msg me" data-t="ln.c2">Можно приехать сегодня?</div>
+        <div class="when" data-t="ln.c3">ответ через 3 часа</div>
+        <div class="msg them" data-t="ln.c4">Добрый вечер, 44 уже забрали</div>
+      </div>
     </div>
-    <div class="grid-head"><h2 data-t="home.instock">Сейчас в наличии</h2><span class="small muted" id="summary" aria-live="polite"></span></div>
-    <div class="grid" id="grid">
-      {Array.from({ length: 6 }).map(() => <div class="card skeleton"><div class="ph"></div></div>)}
-    </div>
-    <div id="more-wrap" hidden>
-      <button class="btn ghost block" id="more" type="button" data-t="home.more">Показать ещё</button>
-    </div>
+  </section>
 
-    <section class="section">
-      <h2 data-t="home.shops">Магазины</h2>
-      <div class="shoplist" id="shops"></div>
-    </section>
+  <!-- 3. Who it is for -->
+  <section class="ln-sec ln-tint">
+    <div class="wrap">
+      <h2 data-t="ln.who.h">Для кого TAILA</h2>
+      <div class="ln-aud">
+        <article>
+          <h3 data-t="ln.b.h">Покупателям</h3>
+          <ul>
+            <li data-t="ln.b.1">Видно, какой размер есть сегодня, без переписки</li>
+            <li data-t="ln.b.2">Поиск сразу по всем магазинам: размер, район, категория</li>
+            <li data-t="ln.b.3">Бронь на 12 часов, оплата при получении</li>
+            <li data-t="ln.b.4">Сообщим в Telegram, когда ваш размер снова появится</li>
+          </ul>
+          <a class="btn" href={`${base}catalog/`} data-t="ln.b.cta">Найти вещь</a>
+        </article>
+        <article>
+          <h3 data-t="ln.s.h">Магазинам и швейным цехам</h3>
+          <ul>
+            <li data-t="ln.s.1">Своя страница за 5 минут с телефона — ссылка для шапки Instagram</li>
+            <li data-t="ln.s.2">Брони приходят в Telegram, подтверждение одной кнопкой</li>
+            <li data-t="ln.s.3">Аналитика: что смотрят, что бронируют и какие размеры ищут в городе</li>
+            <li data-t="ln.s.4">Бесплатно и без комиссии с продаж</li>
+          </ul>
+          <a class="btn" href={`${base}seller/`} data-t="ln.s.cta">Открыть магазин бесплатно</a>
+          <a class="ln-link" href={`${base}seller/?demo=1`} data-t="ln.s.demo">Посмотреть пример кабинета</a>
+        </article>
+      </div>
+    </div>
+  </section>
 
-    <section class="section">
+  <!-- 4. How a reservation works (a real sequence, so it is numbered) -->
+  <section class="ln-sec">
+    <div class="wrap">
+      <h2 data-t="ln.how.h">Как работает бронь</h2>
+      <ol class="ln-steps">
+        <li><b data-t="ln.how.1h">Магазин добавляет вещи</b><span data-t="ln.how.1">Фото, цена и размеры в наличии — с телефона.</span></li>
+        <li><b data-t="ln.how.2h">Покупатель находит свой размер</b><span data-t="ln.how.2">И бронирует, оставив имя и телефон.</span></li>
+        <li><b data-t="ln.how.3h">Магазин подтверждает в Telegram</b><span data-t="ln.how.3">Вещь откладывают на 12 часов.</span></li>
+        <li><b data-t="ln.how.4h">Покупатель приходит и платит</b><span data-t="ln.how.4">Примеряет и забирает. Без предоплаты.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 5. Proof that it works: live items -->
+  <section class="ln-sec ln-tint">
+    <div class="wrap">
+      <div class="grid-head">
+        <h2 data-t="home.instock">Сейчас в наличии</h2>
+        <a class="ln-link" href={`${base}catalog/`} data-t="ln.all">Весь каталог</a>
+      </div>
+      <div class="ln-strip scroller" id="strip">
+        {Array.from({ length: 4 }).map(() => <div class="card skeleton"><div class="ph"></div></div>)}
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Why now: public numbers with sources -->
+  <section class="ln-sec">
+    <div class="wrap">
+      <h2 data-t="ln.why.h">Почему сейчас</h2>
+      <div class="ln-facts">
+        {facts.map((f) => (
+          <div class="fact">
+            <div class="fact-n">{f.n}</div>
+            <p data-t={f.k}>{f.text}</p>
+            <a class="fact-src" href={f.url} target="_blank" rel="noopener">{f.src}</a>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Values and where this is going -->
+  <section class="ln-sec ln-dark">
+    <div class="wrap">
+      <h2 data-t="ln.v.h">Во что мы верим</h2>
+      <div class="ln-values">
+        <div><h3 data-t="ln.v1.h">Время — на важное</h3><p data-t="ln.v1">Покупка одежды не должна занимать полдня. Мы убираем переписку и лишние поездки, чтобы время оставалось на семью, работу и учёбу.</p></div>
+        <div><h3 data-t="ln.v2.h">Доступно каждому магазину</h3><p data-t="ln.v2">Контейнер на Дордое, швейный цех или Instagram-магазин — нужен только телефон. Основные функции бесплатны всегда.</p></div>
+        <div><h3 data-t="ln.v3.h">Своё, кыргызское</h3><p data-t="ln.v3">Продавцы не должны зависеть только от больших зарубежных маркетплейсов. Мы строим площадку, сделанную в Кыргызстане для кыргызских продавцов.</p></div>
+      </div>
+      <h3 class="ln-road-h" data-t="ln.r.h">Путь</h3>
+      <ol class="ln-road">
+        <li class="now"><b data-t="ln.r1.h">Страница магазина</b><span data-t="ln.r1">Наличие по размерам, бронь, Telegram, аналитика. Мы здесь.</span></li>
+        <li><b data-t="ln.r2.h">Поиск по всему городу</b><span data-t="ln.r2">Все магазины Бишкека в одном каталоге, по размеру и району.</span></li>
+        <li><b data-t="ln.r3.h">Торговая сеть</b><span data-t="ln.r3">Опт для швейных цехов, Ош и регионы, затем соседние страны.</span></li>
+        <li><b data-t="ln.r4.h">Своя площадка</b><span data-t="ln.r4">Кыргызская альтернатива большим маркетплейсам — для одежды, сделанной здесь.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 8. Next step for each reader -->
+  <section class="ln-sec">
+    <div class="wrap">
       <div class="band">
         <div>
           <h2 data-t="home.cta.h">Продаёте одежду? Откройте страницу магазина за 5 минут</h2>
-          <p style="margin-top:8px" data-t="home.cta.p">
-            Бесплатно. Покупатель видит размеры в наличии и бронирует, вы получаете заявку.
-          </p>
+          <p style="margin-top:8px" data-t="ln.end.p">Мы на первом шаге и подключаем первые магазины Бишкека. Бесплатно, без комиссии, без договора.</p>
           <a class="btn" style="margin-top:16px" href={`${base}seller/`} data-t="home.cta.btn">Открыть магазин бесплатно</a>
         </div>
-        <ol>
-          <li data-t="home.cta.1">Добавьте товары и размеры с телефона</li>
-          <li data-t="home.cta.2">Поставьте ссылку в шапку Instagram</li>
-          <li data-t="home.cta.3">Получайте брони и отмечайте выдачу</li>
-        </ol>
+        <div class="ln-partners">
+          <b data-t="ln.inv.h">Партнёрам и инвесторам</b>
+          <p data-t="ln.inv.p">Проблема, рынок, модель дохода, стадия и план — на одной странице.</p>
+          <a class="btn ghost" href={`${base}about/`} data-t="ln.inv.cta">О проекте</a>
+        </div>
       </div>
-    </section>
-  </div>
+    </div>
+  </section>
 
   <script>
-    import '../scripts/home.ts';
+    import '../scripts/landing.ts';
   </script>
 </Base>
-
-<style is:global>
-  .hero .btn { background: #fff; color: var(--plum); border-color: #fff; }
-  .hero .btn:hover { background: var(--mist); }
-</style>
