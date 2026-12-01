@@ -446,3 +446,5 @@ button.tag.off { cursor: pointer; }
 .seg.wide { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
 .rolecard { margin-top: 14px; padding: 14px; border-radius: 12px; background: var(--mist); display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .rolecard:empty { display: none; }
+
+.demo-note { margin-top: 12px; }

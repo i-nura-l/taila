@@ -3,11 +3,12 @@
 // Every read and write below is limited to the seller's own shop by row-level security.
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_KEY, PHOTO_BUCKET, GOOGLE_SIGN_IN } from '../config';
-import { BASE, esc, money, photoUrl, toast, sortSizes, waNumber, $ } from '../lib/api';
+import { BASE, esc, money, photoUrl, toast, sortSizes, waNumber, rpc, $ } from '../lib/api';
 import { t } from '../i18n';
 import { parseTable, decodeFile, templateCsv, type BulkRow } from '../lib/bulk';
 import { homeHtml, analyticsHtml, type Insights } from '../lib/insights-view';
 import { rememberRole, hadAccount } from '../lib/role';
+import { demoInsights, demoReservations } from '../lib/demo-cabinet';
 import { CATEGORIES, DISTRICTS, KINDS, BRAND_COLORS, TEMPLATES, statusBadge, when, errText, emptyBox, shopUrl } from '../lib/ui';
 
 type ShopRow = { id: string; slug: string; name: string; kind: string; description: string | null; district: string | null; address: string | null; phone: string | null; whatsapp: string | null; instagram: string | null; working_hours: string | null; hold_hours: number; is_published: boolean; is_demo: boolean; template: string; brand_color: string; tagline: string | null; cover_photo: string | null; logo_photo: string | null };
@@ -17,6 +18,8 @@ type ResRow = { id: string; code: string; status: string; product_title: string;
 type Draft = { id: string | null; title: string; description: string; category: string; price: string; old_price: string; photos: string[]; is_active: boolean; collection: string; variants: { size: string; color: string; quantity: number }[] };
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+/** ?demo=1: example cabinet with made-up numbers, no sign-in, nothing can be changed. */
+const DEMO = new URLSearchParams(location.search).has('demo');
 const app = $('#app');
 const here = `${location.origin}${BASE}seller/`;
 
@@ -104,6 +107,7 @@ function drawAuth(note = ''): void {
       ${GOOGLE_SIGN_IN ? `<button class="btn ghost block" style="margin-top:10px" id="google" type="button">${esc(t('s.google'))}</button>` : ''}
       <p class="hint" style="margin-top:14px">${esc(t('s.same'))}</p>
     </div>
+    <a class="btn ghost block" style="margin-top:14px" href="${esc(BASE)}seller/?demo=1">${esc(t('s.demo'))}</a>
     <p class="small muted" style="margin-top:16px;text-align:center">${esc(t('s.buyer'))} <a href="${esc(BASE)}my/">${esc(t('s.buyer.link'))}</a></p>
   </div>`;
 }
@@ -215,6 +219,7 @@ function drawDash(): void {
       </div>
       <a class="btn small ghost" href="${esc(link)}" target="_blank" rel="noopener">${esc(t('cab.view'))}</a>
     </div>
+    ${DEMO ? `<p class="notice demo-note">${esc(t('demo.cab'))} <a href="${esc(BASE)}seller/">${esc(t('demo.cab.cta'))}</a></p>` : ''}
     ${sellerBar(news)}
     <h1 class="cab-title">${esc(t(`tab.${tab}.h`))}</h1>
     <div id="body">${body}</div>
@@ -753,6 +758,11 @@ addEventListener('hashchange', () => { const h = location.hash.slice(1) as Tab; 
 /** Reload what the open tab shows. New reservations are checked every 30 seconds. */
 async function refresh(force = false): Promise<void> {
   if (!shop || draft || bulk) return;
+  if (DEMO) {
+    const d = tab === 'home' ? 7 : days;
+    insights[d] = insights[d] || demoInsights(d, demoSource);
+    drawDash(); return;
+  }
   try {
     if (tab === 'res' || force) await loadReservations();
     if (tab === 'prod' || force) await loadProducts();
@@ -781,8 +791,45 @@ async function acceptInvite(): Promise<void> {
   } catch (e) { toast(errText(e)); }
 }
 
+type DemoSource = Parameters<typeof demoInsights>[1];
+let demoSource: DemoSource = [];
+
+/** Example cabinet: products from the public demo shop, everything else generated. */
+async function loadDemo(): Promise<void> {
+  type Page = { shop: ShopRow; products: { id: string; title: string; price: number; old_price: number | null; category: string; collection: string | null; photos: string[]; variants: { id: string; size: string; color: string; qty: number }[] }[] };
+  const page = await rpc<Page>('get_shop_page', { p_slug: 'demo-aiym' });
+  shop = { ...page.shop, is_published: true };
+  shops = [shop];
+  products = page.products.map((p) => ({
+    id: p.id, title: p.title, description: null, category: p.category, price: p.price, old_price: p.old_price,
+    photos: p.photos, is_active: true, collection: p.collection,
+    variants: p.variants.map((v, i) => ({ id: v.id, size: v.size, color: v.color, sort: i, quantity: v.qty })),
+  }));
+  demoSource = page.products.map((p) => ({ id: p.id, title: p.title, price: p.price, category: p.category, photos: p.photos, variants: p.variants }));
+  reservations = demoReservations(demoSource);
+  const start = location.hash.slice(1) as Tab;
+  if (SELLER_TABS.some((m) => m.id === start)) tab = start;
+  void refresh();
+}
+
+// In the example nothing can be changed: only moving around is allowed.
+if (DEMO) {
+  const allowed = '[data-tab],[data-go],[data-pf],[data-days],#share,#copy,a[href],#pq,#bk-close,#e-close';
+  document.addEventListener('click', (ev) => {
+    const el = ev.target as HTMLElement;
+    if (el.closest('button, [role=tab], input[type=checkbox], label') && !el.closest(allowed)) {
+      ev.preventDefault(); ev.stopImmediatePropagation(); toast(t('demo.ro'));
+    }
+  }, true);
+  document.addEventListener('submit', (ev) => { ev.preventDefault(); ev.stopImmediatePropagation(); toast(t('demo.ro')); }, true);
+  document.addEventListener('change', (ev) => {
+    if ((ev.target as HTMLElement).id !== 'pq') { ev.stopImmediatePropagation(); toast(t('demo.ro')); }
+  }, true);
+}
+
 async function route(): Promise<void> {
   clearInterval(timer);
+  if (DEMO) { await loadDemo().catch((e) => fail(e)); return; }
   const { data } = await sb.auth.getSession();
   if (!data.session) { shop = null; closeEditor(); drawAuth(pendingInvite() ? t('inv.signin') : ''); return; }
   try {

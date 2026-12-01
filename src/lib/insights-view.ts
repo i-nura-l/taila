@@ -134,7 +134,7 @@ export function analyticsHtml(x: Insights): string {
   const top = [...items].filter((i) => i.views || i.res).sort((a, b) => b.res - a.res || b.views - a.views).slice(0, 8);
   const weekOld = (i: { created_at: string }) => daysAgo(i.created_at) >= 7;
   const slow = items.filter((i) => i.stock > 0 && i.views >= 5 && i.res === 0 && weekOld(i)).slice(0, 5);
-  const unseen = items.filter((i) => i.stock > 0 && i.views === 0 && weekOld(i)).slice(0, 5);
+  const unseen = items.filter((i) => i.stock > 0 && i.views === 0 && i.res === 0 && weekOld(i)).slice(0, 5);
   const restock = items.filter((i) => i.res > 0 && i.stock <= 1).slice(0, 5);
 
   const itemRow = (i: Insights['items'][number], note = '') => `<div class="row irow">
@@ -163,7 +163,7 @@ export function analyticsHtml(x: Insights): string {
       ${resChart}
     </div>
     <div class="panel"><h3>${esc(t('in.funnel.h'))}</h3>
-      ${funnel([{ label: t('in.f.views'), n: x.now.item_views }, { label: t('in.f.res'), n: x.now.res }, { label: t('in.f.picked'), n: x.now.picked }])}
+      ${funnel([{ label: t('in.f.views'), n: Math.max(x.now.views, x.now.res) }, { label: t('in.f.res'), n: x.now.res }, { label: t('in.f.picked'), n: x.now.picked }])}
       <p class="hint">${esc(noShow === null ? t('in.f.hint') : t('in.f.noshow', { n: noShow }))}</p>
     </div>
     <div class="two">
