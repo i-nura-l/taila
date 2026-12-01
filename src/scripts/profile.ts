@@ -164,7 +164,7 @@ function paintReservations(): void {
       <a class="hist-main" href="${r.product_id ? itemUrl(r.product_id) : '#'}">
         ${r.photo ? `<img src="${esc(photoUrl(r.photo, 's'))}" alt="" width="48" height="64" loading="lazy">` : '<span class="ph0"></span>'}
         <span class="grow"><b>${esc(r.title)}, ${esc(r.size)}</b><span class="small muted">${esc(r.shop.name)} · ${money(r.price)}</span></span>
-        ${statusBadge(r.status)}
+        ${statusBadge(r.status, 'rs')}
       </a>${r.status === 'picked_up' ? rateBox(r.token) : ''}</div>`;
   app.innerHTML = lastList.length
     ? active.map((r) => `<div class="slipwrap">${slip(r)}</div>`).join('')

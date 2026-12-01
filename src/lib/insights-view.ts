@@ -148,7 +148,7 @@ export function analyticsHtml(x: Insights): string {
     <div class="kpis">
       ${kpi(String(x.now.views), t('in.k.views'), delta(x.now.views, x.prev.views), '')}
       ${kpi(String(x.now.res), t('in.k.res'), delta(x.now.res, x.prev.res), '')}
-      ${kpi(x.now.views ? `${((x.now.res / Math.max(1, x.now.views)) * 100).toFixed(1)}%` : '—', t('in.k.conv'), '', '')}
+      ${kpi(x.now.views ? `${((x.now.res / Math.max(1, x.now.views)) * 100).toFixed(1).replace('.', ',')}%` : '—', t('in.k.conv'), '', '')}
       ${kpi(money(x.now.revenue), t('in.k.revenue'), delta(x.now.revenue, x.prev.revenue), '')}
     </div>
     <div class="panel"><h3>${esc(t('in.c.views'))}</h3>
