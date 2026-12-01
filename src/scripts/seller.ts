@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_KEY, PHOTO_BUCKET, GOOGLE_SIGN_IN } from '../config';
 import { BASE, esc, money, photoUrl, toast, sortSizes, waNumber, $ } from '../lib/api';
 import { t } from '../i18n';
+import { parseTable, decodeFile, templateCsv, type BulkRow } from '../lib/bulk';
 import { CATEGORIES, DISTRICTS, KINDS, BRAND_COLORS, TEMPLATES, statusBadge, when, errText, emptyBox, shopUrl } from '../lib/ui';
 
 type ShopRow = { id: string; slug: string; name: string; kind: string; description: string | null; district: string | null; address: string | null; phone: string | null; whatsapp: string | null; instagram: string | null; working_hours: string | null; hold_hours: number; is_published: boolean; is_demo: boolean; template: string; brand_color: string; tagline: string | null; cover_photo: string | null; logo_photo: string | null };
@@ -30,6 +31,8 @@ let stats: Stats | null = null;
 let products: ProductRow[] = [];
 let reservations: ResRow[] = [];
 let draft: Draft | null = null;
+/** Bulk upload sheet: rows parsed from the pasted table, or null when closed. */
+let bulk: { rows: BulkRow[]; text: string } | null = null;
 let authMode: 'in' | 'up' = 'in';
 let telegramOn = false;
 let members = 0;
@@ -216,6 +219,7 @@ function resHtml(): string {
 
 function prodHtml(): string {
   const bar = `<div class="toolbar"><button class="btn" id="add" type="button">${esc(t('p.add'))}</button>
+    <button class="btn ghost" id="bulk" type="button">${esc(t('bk.btn'))}</button>
     ${products.length ? `<button class="btn ghost" id="confirm" type="button">${esc(t('p.confirm'))}</button>` : ''}</div>`;
   if (products.length === 0) return bar + emptyBox(t('p.empty.h'), t('p.empty.p'));
   return `${bar}<div class="panel">${products.map((p) => `<div class="row">
@@ -455,6 +459,80 @@ async function fillFromPhoto(btn: HTMLButtonElement): Promise<void> {
   }
 }
 
+// ---------------- bulk upload ----------------
+const catLabels = () => Object.fromEntries(CATEGORIES.map((c) => [c, t(`cat.${c}`)]));
+const existing = (title: string) => products.find((p) => p.title.trim().toLowerCase() === title.toLowerCase());
+
+function drawBulk(): void {
+  if (!bulk) return;
+  let sheet = $('#sheet');
+  if (!sheet) { sheet = document.createElement('div'); sheet.id = 'sheet'; sheet.className = 'sheet'; document.body.appendChild(sheet); }
+  const rows = bulk.rows;
+  const bad = rows.filter((r) => r.errors.length).length;
+  const fresh = rows.filter((r) => !r.errors.length && !existing(r.title)).length;
+  const upd = rows.filter((r) => !r.errors.length && existing(r.title)).length;
+  const tpl = `data:text/csv;charset=utf-8,${encodeURIComponent(templateCsv())}`;
+  sheet.innerHTML = `<div class="sheet-head"><div class="wrap"><b>${esc(t('bk.h'))}</b>
+      <button class="btn small ghost" id="bk-close" type="button">${esc(t('e.close'))}</button></div></div>
+    <form class="sheet-body" id="bulkform" novalidate>
+      <p class="muted">${esc(t('bk.p'))}</p>
+      <ol class="small bk-steps"><li>${esc(t('bk.s1'))} <a href="${tpl}" download="taila-tovary.csv">${esc(t('bk.tpl'))}</a></li>
+        <li>${esc(t('bk.s2'))}</li><li>${esc(t('bk.s3'))}</li></ol>
+      ${field(t('bk.paste'), `<textarea class="input bk-text" id="bk-text" spellcheck="false" placeholder="${esc(t('bk.ph'))}">${esc(bulk.text)}</textarea>`)}
+      <label class="btn small ghost" style="margin-top:8px">${esc(t('bk.file'))}<input type="file" id="bk-file" accept=".csv,.tsv,.txt,text/csv,text/plain,.xlsx,.xls" hidden></label>
+      <button class="btn small" style="margin-top:8px" id="bk-check" type="button">${esc(t('bk.check'))}</button>
+      ${rows.length ? `<div class="block-title">${esc(t('bk.preview'))}</div>
+        <p class="small">${esc(t('bk.sum', { n: fresh, u: upd }))}${bad ? ` <b class="bk-bad">${esc(t('bk.sum.bad', { n: bad }))}</b>` : ''}</p>
+        <div class="bk-list">${rows.map((r) => `<div class="bk-row${r.errors.length ? ' bad' : ''}">
+          <div class="small muted">${esc(t('bk.line', { n: r.line }))} · ${esc(r.errors.length ? t('bk.st.bad') : existing(r.title) ? t('bk.st.upd') : t('bk.st.new'))}</div>
+          <div><b>${esc(r.title || '—')}</b> · ${esc(t(`cat.${r.category}`))} · ${money(r.price)}</div>
+          <div class="small">${r.sizes.map((x) => `${esc(x.size)}×${x.quantity}`).join('  ')}${r.color ? ` · ${esc(r.color)}` : ''}${r.collection ? ` · ${esc(r.collection)}` : ''}</div>
+          ${r.errors.map((k) => `<div class="error">${esc(t(k))}</div>`).join('')}</div>`).join('')}</div>
+        <label class="field" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="bk-active" checked style="width:22px;height:22px"><span style="margin:0">${esc(t('bk.active'))}</span></label>
+        <p class="hint">${esc(t('bk.photos'))}</p>
+        <p class="error" id="bk-err" hidden></p>
+        <button class="btn block" style="margin-top:12px" type="submit" ${bad || !(fresh + upd) ? 'disabled' : ''}>${esc(t('bk.save', { n: fresh + upd }))}</button>` : ''}
+    </form>`;
+}
+
+function checkBulk(): void {
+  if (!bulk) return;
+  bulk.text = ($('#bk-text') as HTMLTextAreaElement).value;
+  bulk.rows = parseTable(bulk.text, { categoryLabels: catLabels(), oneSize: t('e.one') });
+  if (!bulk.rows.length) toast(t('bk.empty'));
+  drawBulk();
+  $('.bk-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function saveBulk(): Promise<void> {
+  if (!bulk || !shop) return;
+  const active = ($('#bk-active') as HTMLInputElement).checked;
+  const items = bulk.rows.filter((r) => !r.errors.length).map((r) => {
+    const old = existing(r.title);
+    // Updating an existing product: new price and sizes, keep its photos and anything the table leaves empty.
+    return {
+      line: r.line, id: old?.id ?? null, title: r.title, category: r.category, price: r.price, old_price: r.old_price,
+      description: r.description || old?.description || '', collection: r.collection || old?.collection || '',
+      photos: old?.photos ?? [], is_active: old ? old.is_active : active,
+      variants: r.sizes.map((x) => ({ size: x.size, color: r.color.includes(', ') ? '' : r.color, quantity: x.quantity })),
+    };
+  });
+  const btn = $('#bulkform button[type=submit]') as HTMLButtonElement;
+  const err = $('#bk-err');
+  btn.disabled = true;
+  try {
+    const n = check(await sb.rpc('bulk_save_products', { p_shop_id: shop.id, p_products: items })) as number;
+    bulk = null; $('#sheet')?.remove();
+    toast(t('bk.saved', { n }));
+    await loadProducts(); drawDash();
+  } catch (e) {
+    // Database says e.g. "bad_variants@5": which problem, on which row of the table.
+    const [code, line] = String((e as Error).message).split('@');
+    err.textContent = (line ? t('bk.line', { n: line }) + ': ' : '') + errText({ code });
+    err.hidden = false; btn.disabled = false;
+  }
+}
+
 async function saveDraft(): Promise<void> {
   if (!draft || !shop) return;
   readEditor();
@@ -509,6 +587,9 @@ document.addEventListener('click', async (ev) => {
     }
     if (hit('#confirm') && shop) { check(await sb.rpc('confirm_stock', { p_shop_id: shop.id })); toast(t('p.confirmed')); return; }
     if (hit('#add')) { openEditor(); return; }
+    if (hit('#bulk')) { bulk = { rows: [], text: '' }; drawBulk(); return; }
+    if (hit('#bk-close')) { bulk = null; $('#sheet')?.remove(); return; }
+    if (hit('#bk-check')) { checkBulk(); return; }
     const edit = hit('[data-edit]');
     if (edit) { openEditor(products.find((p) => p.id === edit.dataset.edit)); return; }
 
@@ -567,6 +648,7 @@ document.addEventListener('submit', async (ev) => {
   try {
     if (form.id === 'auth') { await submitAuth(form); return; }
     if (form.id === 'editor') { await saveDraft(); return; }
+    if (form.id === 'bulkform') { await saveBulk(); return; }
     if (form.id === 'onboard') {
       const err = $('#err');
       try {
@@ -594,6 +676,11 @@ document.addEventListener('input', (ev) => {
 document.addEventListener('change', (ev) => {
   const el = ev.target as HTMLInputElement;
   if (el.id === 'e-file' && el.files?.length) void addPhotos(el.files);
+  if (el.id === 'bk-file' && el.files?.[0] && bulk) {
+    const f = el.files[0];
+    if (/\.xlsx?$/i.test(f.name)) { toast(t('bk.xlsx')); el.value = ''; return; }
+    void f.arrayBuffer().then((buf) => { ($('#bk-text') as HTMLTextAreaElement).value = decodeFile(buf); checkBulk(); });
+  }
   if (el.id === 's-cover' && el.files?.[0]) void setShopImage('cover_photo', el.files[0]);
   if (el.id === 's-logo' && el.files?.[0]) void setShopImage('logo_photo', el.files[0]);
   if (el.name === 's-tpl') { const h = el.closest('.field')?.querySelector('.hint'); if (h) h.textContent = t(`tpl.${el.value}.p`); }
@@ -607,7 +694,7 @@ document.addEventListener('change', (ev) => {
 
 /** Reload what the open tab shows. New reservations are checked every 30 seconds. */
 async function refresh(force = false): Promise<void> {
-  if (!shop || draft) return;
+  if (!shop || draft || bulk) return;
   try {
     if (tab === 'res' || force) await loadReservations();
     if (tab === 'prod' || force) await loadProducts();

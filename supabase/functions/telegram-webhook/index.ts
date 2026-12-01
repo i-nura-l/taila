@@ -2,7 +2,8 @@
 // - POST from Telegram:
 //   /start <code>   a seller opened the link from the cabinet: tie this chat to their shop
 //   /start u<code>  a shopper opened the link from their profile: "size is back" alerts
-//   button press    Confirm / Picked up / Cancel under a reservation alert
+//   button press    Confirm / Picked up / Cancel under a reservation alert,
+//                   "Yes, stock is correct" under the stock reminder
 // - GET ?setup=1: one-time setup. Reads the bot token and webhook secret from the
 //   function's secrets, registers this URL with Telegram and copies the token and
 //   bot username into private.settings (used by the "new reservation" alert).
@@ -67,8 +68,27 @@ async function onStart(chatId: number, text: string) {
   await tg('sendMessage', { chat_id: chatId, text: reply });
 }
 
+type Button = { id: string; data?: string; message?: { chat: { id: number }; message_id: number; text?: string } };
+
+// "Yes, all correct" under the stock reminder: mark every size in the shop as checked today.
+async function onStockOk(q: Button, shopId: string) {
+  const { data, error } = await db().rpc('telegram_confirm_stock', { p_chat_id: q.message!.chat.id, p_shop_id: shopId });
+  if (error || data === -1) {
+    return tg('answerCallbackQuery', { callback_query_id: q.id, text: 'Магазин не найден', show_alert: true });
+  }
+  const today = new Date().toLocaleDateString('ru-RU', { timeZone: 'Asia/Bishkek', day: '2-digit', month: '2-digit' });
+  await tg('editMessageText', {
+    chat_id: q.message!.chat.id, message_id: q.message!.message_id,
+    text: `${q.message!.text ?? ''}\n\n✅ Спасибо! Наличие подтверждено ${today}.`,
+    reply_markup: { inline_keyboard: [] },
+  });
+  return tg('answerCallbackQuery', { callback_query_id: q.id, text: 'Подтверждено' });
+}
+
 // A button under a reservation alert. The database checks that this chat belongs to the shop.
-async function onButton(q: { id: string; data?: string; message?: { chat: { id: number }; message_id: number; text?: string } }) {
+async function onButton(q: Button) {
+  const s = /^s:([0-9a-f-]{36}):ok$/.exec(q.data ?? '');
+  if (s && q.message) return onStockOk(q, s[1]);
   const m = /^r:([0-9a-f-]{36}):([cpx])$/.exec(q.data ?? '');
   if (!m || !q.message) return tg('answerCallbackQuery', { callback_query_id: q.id });
   const { data, error } = await db().rpc('telegram_reservation_action', {
