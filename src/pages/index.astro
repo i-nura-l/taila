@@ -3,7 +3,7 @@
 // why now (sourced numbers), what we believe in, and where it is going.
 // The catalogue (search by size) lives at /catalog/.
 import Base from '../layouts/Base.astro';
-import { FACTS as facts } from '../lib/facts';
+import { FACTS as facts, SRC } from '../lib/facts';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
 
@@ -71,7 +71,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
           <a class="btn" href={`${base}catalog/`} data-t="ln.b.cta">Найти вещь</a>
         </article>
         <article>
-          <h3 data-t="ln.s.h">Магазинам и швейным цехам</h3>
+          <h3 data-t="ln.s.h">Магазинам</h3>
           <ul>
             <li data-t="ln.s.1">Своя страница за 5 минут с телефона — ссылка для шапки Instagram</li>
             <li data-t="ln.s.2">Брони приходят в Telegram, подтверждение одной кнопкой</li>
@@ -98,8 +98,33 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     </div>
   </section>
 
-  <!-- 5. Proof that it works: live items -->
+  <!-- 5. What is different (the question every judge asks) -->
   <section class="ln-sec ln-tint">
+    <div class="wrap">
+      <h2 data-t="ln.cmp.h">Чем TAILA отличается</h2>
+      <div class="cmp-wrap">
+        <table class="cmp">
+          <thead><tr><th></th><th data-t="ln.cmp.ig">Instagram и директ</th><th>Wildberries</th><th class="us">TAILA</th></tr></thead>
+          <tbody>
+            <tr><th data-t="ln.cmp.r1">Видно размер в наличии без переписки</th><td class="no" data-t="ln.cmp.no">Нет</td><td class="yes" data-t="ln.cmp.yes">Да</td><td class="us yes" data-t="ln.cmp.r1t">Да, с датой проверки</td></tr>
+            <tr><th data-t="ln.cmp.r2">Комиссия с продажи</th><td>0</td><td class="no" data-t="ln.cmp.r2w">Есть, плюс логистика</td><td class="us yes">0</td></tr>
+            <tr><th data-t="ln.cmp.r3">Чтобы начать продавать</th><td data-t="ln.cmp.r3i">Телефон</td><td class="no" data-t="ln.cmp.r3w">Регистрация продавца и правила площадки</td><td class="us yes" data-t="ln.cmp.r3t">Телефон, 5 минут</td></tr>
+            <tr><th data-t="ln.cmp.r4">Покупатель остаётся клиентом магазина</th><td class="yes" data-t="ln.cmp.yes2">Да</td><td class="no" data-t="ln.cmp.r4w">Нет, это клиент площадки</td><td class="us yes" data-t="ln.cmp.r4t">Да: своя страница и ссылка</td></tr>
+            <tr><th data-t="ln.cmp.r5">Примерить до оплаты</th><td data-t="ln.cmp.r5i">Если договоритесь</td><td data-t="ln.cmp.r5w">В пункте выдачи или магазине</td><td class="us yes" data-t="ln.cmp.r5t">Бронь на 12 часов, оплата в магазине</td></tr>
+            <tr><th data-t="ln.cmp.r6">Спрос города по размерам для продавца</th><td class="no" data-t="ln.cmp.no2">Нет</td><td data-t="ln.cmp.r6w">Есть, внутри площадки</td><td class="us yes" data-t="ln.cmp.r6t">Да: какие размеры ищут и не находят</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="cmp-note">
+        <p data-t="ln.cmp.n1">Wildberries — самая сильная альтернатива. С осени 2026 в Кыргызстане у него работает заказ с самовывозом из магазинов, и, по данным самой площадки, покупателей этого формата с мая по сентябрь стало больше на 142%. Для нас это главное доказательство: людям нужно найти вещь онлайн и забрать её в магазине.</p>
+        <p data-t="ln.cmp.n2">Мы работаем с теми, кому большая площадка не подходит: Instagram-магазины и продавцы рынков, которые не хотят отдавать комиссию и своих клиентов. Летом 2026 атаки на склады Wildberries в России ударили и по продавцам из Кыргызстана — зависеть от одной площадки рискованно.</p>
+        <p class="srcs"><a href={SRC.wbPickup.url} target="_blank" rel="noopener">{SRC.wbPickup.src}</a> · <a href={SRC.wbAttacks.url} target="_blank" rel="noopener">{SRC.wbAttacks.src}</a> · <a href={SRC.wbFees.url} target="_blank" rel="noopener">{SRC.wbFees.src}</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Proof that it works: live items -->
+  <section class="ln-sec">
     <div class="wrap">
       <div class="grid-head">
         <h2 data-t="home.instock">Сейчас в наличии</h2>
@@ -111,10 +136,10 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     </div>
   </section>
 
-  <!-- 6. Why now: public numbers with sources -->
-  <section class="ln-sec">
+  <!-- 7. Numbers: where people buy, how many sellers, who they are -->
+  <section class="ln-sec ln-tint">
     <div class="wrap">
-      <h2 data-t="ln.why.h">Почему сейчас</h2>
+      <h2 data-t="ln.why.h">Цифры рынка</h2>
       <div class="ln-facts">
         {facts.map((f) => (
           <div class="fact">
@@ -127,26 +152,41 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     </div>
   </section>
 
-  <!-- 7. Values and where this is going -->
+  <!-- 8. Values and where this is going -->
   <section class="ln-sec ln-dark">
     <div class="wrap">
       <h2 data-t="ln.v.h">Во что мы верим</h2>
       <div class="ln-values">
         <div><h3 data-t="ln.v1.h">Время — на важное</h3><p data-t="ln.v1">Покупка одежды не должна занимать полдня. Мы убираем переписку и лишние поездки, чтобы время оставалось на семью, работу и учёбу.</p></div>
-        <div><h3 data-t="ln.v2.h">Доступно каждому магазину</h3><p data-t="ln.v2">Контейнер на Дордое, швейный цех или Instagram-магазин — нужен только телефон. Основные функции бесплатны всегда.</p></div>
-        <div><h3 data-t="ln.v3.h">Своё, кыргызское</h3><p data-t="ln.v3">Продавцы не должны зависеть только от больших зарубежных маркетплейсов. Мы строим площадку, сделанную в Кыргызстане для кыргызских продавцов.</p></div>
+        <div><h3 data-t="ln.v2.h">Доступно каждому магазину</h3><p data-t="ln.v2">Контейнер на рынке, отдел в торговом центре или Instagram-магазин — нужен только телефон. Основные функции бесплатны всегда.</p></div>
+        <div><h3 data-t="ln.v3.h">Независимость продавцов</h3><p data-t="ln.v3">Свой канал продаж, свои клиенты, свои цифры. Мы строим площадку, сделанную в Кыргызстане, где магазин не зависит от правил и складов чужой платформы.</p></div>
       </div>
       <h3 class="ln-road-h" data-t="ln.r.h">Путь</h3>
       <ol class="ln-road">
         <li class="now"><b data-t="ln.r1.h">Страница магазина</b><span data-t="ln.r1">Наличие по размерам, бронь, Telegram, аналитика. Мы здесь.</span></li>
         <li><b data-t="ln.r2.h">Поиск по всему городу</b><span data-t="ln.r2">Все магазины Бишкека в одном каталоге, по размеру и району.</span></li>
-        <li><b data-t="ln.r3.h">Торговая сеть</b><span data-t="ln.r3">Опт для швейных цехов, Ош и регионы, затем соседние страны.</span></li>
-        <li><b data-t="ln.r4.h">Своя площадка</b><span data-t="ln.r4">Кыргызская альтернатива большим маркетплейсам — для одежды, сделанной здесь.</span></li>
+        <li><b data-t="ln.r3.h">Доставка и общие заказы</b><span data-t="ln.r3">Курьер по городу через партнёров, групповые заказы со скидкой, Ош и регионы.</span></li>
+        <li><b data-t="ln.r4.h">Своя площадка</b><span data-t="ln.r4">Кыргызская площадка для одежды — альтернатива большим зарубежным маркетплейсам.</span></li>
       </ol>
     </div>
   </section>
 
-  <!-- 8. Next step for each reader -->
+  <!-- 9. The questions judges and sellers ask -->
+  <section class="ln-sec">
+    <div class="wrap faq-wrap">
+      <h2 data-t="ln.q.h">Частые вопросы</h2>
+      <div class="faq">
+        <details><summary data-t="ln.q1">А доставка будет?</summary><p data-t="ln.a1">Да, но не первой. В одежде главный риск — не тот размер, поэтому сначала бронь и примерка в магазине: без возвратов и без предоплаты. Многие магазины уже возят сами — с их страницы можно написать в WhatsApp. Следующий шаг — кнопка «Нужна доставка»: магазин отправляет вещь городским курьером, покупатель платит при получении. Свой курьерской службы мы не строим.</p></details>
+        <details><summary data-t="ln.q2">Будут ли групповые покупки, как в Pinduoduo?</summary><p data-t="ln.a2">Групповая покупка работает, когда много покупателей хотят одну и ту же вещь. Сначала нам нужен этот поток. Когда в каталоге будет 1 000+ вещей, проверим простой вариант: магазин задаёт цену для заказа от 3 человек, а TAILA собирает участников. До этого — нет.</p></details>
+        <details><summary data-t="ln.q3">Зачем TAILA, если есть Wildberries?</summary><p data-t="ln.a3">Wildberries подходит тем, кто готов регистрироваться, платить комиссию и отдавать клиента площадке. Большинство продавцов Instagram и рынков так не работают. TAILA даёт им то же главное — наличие онлайн и самовывоз — бесплатно и под своим именем.</p></details>
+        <details><summary data-t="ln.q4">Как TAILA будет зарабатывать?</summary><p data-t="ln.a4">Страница магазина, каталог и брони — бесплатно всегда, иначе магазины не придут. Деньги — с дополнительных услуг, когда магазинов станет больше: продвижение в каталоге, загрузка наличия из Excel или складской программы, расширенная аналитика, позже — доставка. Цены проверим на первых магазинах.</p></details>
+        <details><summary data-t="ln.q5">Что если магазин не обновит наличие?</summary><p data-t="ln.a5">Покупатель видит дату последней проверки у каждой вещи. Магазину раз в три дня приходит напоминание в Telegram: «всё верно?» — одна кнопка. Бронь всё равно подтверждает сам магазин, поэтому никто не едет впустую.</p></details>
+        <details><summary data-t="ln.q6">Как вы найдёте магазины?</summary><p data-t="ln.a6">Ногами: обходим рынки и торговые центры Бишкека и подключаем магазин за 10 минут прямо на месте. Instagram-магазины приходят через ссылку: страница TAILA ставится в шапку профиля и экономит им ответы в директе.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. Next step for each reader -->
   <section class="ln-sec">
     <div class="wrap">
       <div class="band">
@@ -157,7 +197,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
         </div>
         <div class="ln-partners">
           <b data-t="ln.inv.h">Партнёрам и инвесторам</b>
-          <p data-t="ln.inv.p">Проблема, рынок, модель дохода, стадия и план — на одной странице.</p>
+          <p data-t="ln.inv.p">Рынок, конкуренты, модель дохода, цифры пилота и риски — на одной странице.</p>
           <a class="btn ghost" href={`${base}about/`} data-t="ln.inv.cta">О проекте</a>
         </div>
       </div>
