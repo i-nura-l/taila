@@ -1,7 +1,7 @@
 ---
 // About: the page for grant judges and investors. Written to answer their questions in
 // their order: what is it, what problem, proof of demand, what is new, how big, how it
-// earns, real pilot numbers (live), costs, risks, plan, team. Assumptions are marked.
+// earns, real pilot numbers (live), costs, risks, plan. Assumptions are marked.
 import Base from '../layouts/Base.astro';
 import { FACTS as facts, SRC } from '../lib/facts';
 import { CONTACT } from '../config';
@@ -120,19 +120,13 @@ const contact = CONTACT ? (CONTACT.includes('@') && !CONTACT.startsWith('@') ? `
       </ol>
     </section>
 
-    <section>
-      <h2 data-t="ab.team.h">Команда</h2>
-      <p data-t="ab.team.1">Основатель — студент из Бишкека. Сам сделал весь продукт: базу данных, сайт, кабинет продавца, Telegram-бота, аналитику.</p>
-      <p data-t="ab.team.2">Ищем партнёра, который знает торговлю одеждой и будет подключать магазины.</p>
-      {contact && <p><a href={contact}>{CONTACT}</a></p>}
-    </section>
-
     <section class="ab-cta">
       <h2 data-t="ab.cta.h">Посмотреть продукт</h2>
       <div class="ln-ctas">
         <a class="btn" href={`${base}catalog/`} data-t="ab.cta.1">Каталог</a>
         <a class="btn ghost" href={`${base}seller/?demo=1`} data-t="ab.cta.2">Пример кабинета</a>
       </div>
+      {contact && <p style="margin-top:14px"><a href={contact}>{CONTACT}</a></p>}
     </section>
   </article>
 
