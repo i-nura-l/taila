@@ -4,6 +4,7 @@
 // The catalogue (search by size) lives at /catalog/.
 import Base from '../layouts/Base.astro';
 import { FACTS as facts, SRC } from '../lib/facts';
+import { PLAYERS as players } from '../lib/region';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
 
@@ -152,6 +153,24 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     </div>
   </section>
 
+  <!-- 7b. What the neighbours built: the comparison an investor makes first -->
+  <section class="ln-sec">
+    <div class="wrap">
+      <h2 data-t="rg.h">Что построили соседи</h2>
+      <p class="ln-p rg-lead" data-t="rg.lead">Онлайн-торговля в Центральной Азии уже приносит большие деньги. Но победители выиграли складами, банками и комиссией. Продавец с контейнером на рынке или Instagram-страницей в эту модель не помещается — для него мы и строим TAILA.</p>
+      <div class="rg-cards">
+        {players.map((p) => (
+          <article class="rg-card">
+            <div class="rg-top"><b>{p.name}</b><span data-t={`${p.k}.w`}>{p.where}</span></div>
+            <p class="rg-scale" data-t={`${p.k}.s`}>{p.scale}</p>
+            <p class="rg-lesson" data-t={`${p.k}.l`}>{p.lesson}</p>
+            <a class="fact-src" href={p.url} target="_blank" rel="noopener">{p.src}</a>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
   <!-- 8. Values and where this is going -->
   <section class="ln-sec ln-dark">
     <div class="wrap">
@@ -181,6 +200,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
         <details><summary data-t="ln.q3">Зачем TAILA, если есть Wildberries?</summary><p data-t="ln.a3">Wildberries подходит тем, кто готов регистрироваться, платить комиссию и отдавать клиента площадке. Большинство продавцов Instagram и рынков так не работают. TAILA даёт им то же главное — наличие онлайн и самовывоз — бесплатно и под своим именем.</p></details>
         <details><summary data-t="ln.q4">Как TAILA будет зарабатывать?</summary><p data-t="ln.a4">Страница магазина, каталог и брони — бесплатно всегда, иначе магазины не придут. Деньги — с дополнительных услуг, когда магазинов станет больше: продвижение в каталоге, загрузка наличия из Excel или складской программы, расширенная аналитика, позже — доставка. Цены проверим на первых магазинах.</p></details>
         <details><summary data-t="ln.q5">Что если магазин не обновит наличие?</summary><p data-t="ln.a5">Покупатель видит дату последней проверки у каждой вещи. Магазину раз в три дня приходит напоминание в Telegram: «всё верно?» — одна кнопка. Бронь всё равно подтверждает сам магазин, поэтому никто не едет впустую.</p></details>
+        <details><summary data-t="ln.q7">Почему не построить «кыргызский Uzum» сразу?</summary><p data-t="ln.a7">Uzum и Kaspi годами строили склады, банк и рассрочку, и это стоило сотни миллионов долларов. Все венчурные сделки Кыргызстана за 2024 год — около $1,7 млн (KPMG). Поэтому мы начинаем с того, что не требует капитала: наличие в магазинах, которые уже есть. Каждый магазин — готовый пункт выдачи. Доставку и оплату добавим, когда в каталоге будут тысячи вещей и постоянные покупатели.</p></details>
         <details><summary data-t="ln.q6">Как вы найдёте магазины?</summary><p data-t="ln.a6">Ногами: обходим рынки и торговые центры Бишкека и подключаем магазин за 10 минут прямо на месте. Instagram-магазины приходят через ссылку: страница TAILA ставится в шапку профиля и экономит им ответы в директе.</p></details>
       </div>
     </div>

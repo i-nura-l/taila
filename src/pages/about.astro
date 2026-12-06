@@ -4,6 +4,7 @@
 // earns, real pilot numbers (live), costs, risks, plan. Assumptions are marked.
 import Base from '../layouts/Base.astro';
 import { FACTS as facts, SRC } from '../lib/facts';
+import { PLAYERS as players, KZ_MARKETPLACES as kz } from '../lib/region';
 import { CONTACT } from '../config';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 
@@ -60,6 +61,13 @@ const contact = CONTACT ? (CONTACT.includes('@') && !CONTACT.startsWith('@') ? `
           </div>
         ))}
       </div>
+      <div class="ln-facts ab-kz">
+        <div class="fact">
+          <div class="fact-n">{kz.n}</div>
+          <p data-t="ab.kz">{kz.text}</p>
+          <a class="fact-src" href={kz.url} target="_blank" rel="noopener">{kz.src}</a>
+        </div>
+      </div>
       <h3 class="ab-h3" data-t="ab.calc.h">Расчёт снизу вверх (гипотеза)</h3>
       <table class="ab-calc">
         <tr><td data-t="ab.c1">Торговых мест на вещевых рынках Бишкека</td><td>21 700</td></tr>
@@ -69,6 +77,24 @@ const contact = CONTACT ? (CONTACT.includes('@') && !CONTACT.startsWith('@') ? `
         <tr class="sum"><td data-t="ab.c5">Выручка в год, только рынки Бишкека</td><td data-t="ab.c5v">~2,6 млн сом</td></tr>
       </table>
       <p class="small muted" data-t="ab.calc.n">Без Instagram-магазинов, торговых центров, Оша и регионов (по стране около 85 тысяч торговых мест) и без доставки. Все проценты и цена — допущения, которые проверяет пилот.</p>
+    </section>
+
+    <section>
+      <h2 data-t="ab.rg.h">Конкуренты и соседи</h2>
+      <p data-t="ab.rg.p">Кого инвестор вспомнит первым и чем TAILA от них отличается. Цифры — из открытых источников, ссылки под каждой строкой.</p>
+      <div class="rg-table">
+        {players.map((p) => (
+          <div class="rg-row">
+            <div class="rg-name"><b>{p.name}</b><span data-t={`${p.k}.w`}>{p.where}</span></div>
+            <div><span class="rg-lbl" data-t="ab.rg.m">Модель</span><p data-t={`${p.k}.m`}>{p.model}</p></div>
+            <div><span class="rg-lbl" data-t="ab.rg.s">Масштаб</span><p data-t={`${p.k}.s`}>{p.scale}</p></div>
+            <div><span class="rg-lbl" data-t="ab.rg.l">Что это значит для TAILA</span><p data-t={`${p.k}.l`}>{p.lesson}</p></div>
+            <a class="fact-src" href={p.url} target="_blank" rel="noopener">{p.src}</a>
+          </div>
+        ))}
+      </div>
+      <p data-t="ab.rg.local">В самом Кыргызстане есть местные площадки — Lalafo (объявления), MMarket и Bazar Market (маркетплейсы с доставкой). Ни одна из них, насколько мы видим, не показывает наличие по размерам в конкретном магазине и не даёт бронь без предоплаты. Это мы проверяем в интервью.</p>
+      <p class="ab-honest" data-t="ab.rg.gap">Где наше место: между Instagram (бесплатно, но всё через переписку) и маркетплейсами (наличие видно, но комиссия, склад и чужие правила). Покупатель видит наличие, магазин ничего не отдаёт.</p>
     </section>
 
     <section>
