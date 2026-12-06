@@ -51,8 +51,8 @@ async function aiListing(req: Request, env: Env): Promise<Response> {
     headers: { apikey: env.SUPABASE_KEY, Authorization: req.headers.get('Authorization') || '', 'Content-Type': 'application/json' },
     body: JSON.stringify({ p_photo: photo }),
   });
-  // 404 = the check is not installed in the database yet (rollout); then allow as before.
-  const allowed = quota.ok ? (await quota.json()) === true : quota.status === 404;
+  // Any failure (including a missing check) refuses: the free daily AI budget is shared.
+  const allowed = quota.ok && (await quota.json()) === true;
   if (!allowed) return json({ error: 'ai_limit' }, 429);
   const small = photo.replace('_l.', '_s.');
   const img = await fetch(`${env.SUPABASE_URL}/storage/v1/object/public/product-photos/${small}`);

@@ -14,7 +14,9 @@
   --white: #ffffff;
   --line: #e3dcec;
   --muted: #6c6180;
-  --thread: #b0803a;     /* gold thread: focus ring, tiny accents only */
+  --thread: #b0803a;     /* gold thread: focus ring, tiny accents only (3.4:1, not for text) */
+  --thread-ink: #8a5a1c; /* gold for text: 5.7:1 on paper */
+  --gone: #776b8a;       /* sold-out size text: 4.8:1, struck through */
   --ok: #24684b;
   --warn: #8a4512;
   --bad: #a3303e;
@@ -105,7 +107,7 @@ textarea.input { min-height: 96px; resize: vertical; }
 .tags { display: flex; flex-wrap: wrap; gap: 8px; }
 .tag { min-width: 46px; min-height: 40px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; background: var(--white); border: var(--stitch) var(--purple); color: var(--plum); font-weight: 700; font-size: 0.92rem; cursor: pointer; text-decoration: none; }
 .tag[aria-pressed='true'], .tag.on { background: var(--purple); color: var(--white); border-style: solid; }
-.tag.off { border-color: var(--line); color: #b3abc0; text-decoration: line-through; cursor: not-allowed; }
+.tag.off { border-color: var(--line); color: var(--gone); text-decoration: line-through; cursor: not-allowed; }
 button.tag.off { cursor: pointer; }
 .tag.mini { min-width: 0; min-height: 24px; padding: 0 7px; font-size: 0.74rem; border-width: 1px; cursor: default; }
 .chip { min-height: 38px; padding: 0 15px; border-radius: 999px; border: 1px solid var(--line); background: var(--white); font-weight: 580; font-size: 0.9rem; cursor: pointer; white-space: nowrap; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; }
@@ -136,7 +138,7 @@ button.tag.off { cursor: pointer; }
 .hero .tag { background: transparent; color: var(--white); border-color: var(--lilac); }
 .hero .tag[aria-pressed='true'] { background: var(--white); color: var(--plum); border-color: var(--white); }
 @media (min-width: 760px) { .hero { padding: 40px 0 34px; } .hero .lead { font-size: 1.05rem; } .picker-head { justify-content: flex-start; } }
-.grid-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.grid-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-top: 12px; flex-wrap: wrap; } /* an "empty" or error box drops below the heading */
 .grid-head h2 { font-size: 1.35rem; }
 .filters { padding: 14px 0 4px; display: grid; gap: 10px; }
 
@@ -592,8 +594,8 @@ h2, .pagehead h1, .cab-title, .grid-head h2, .looks-strip h2, .reviews h2, .sect
 .ht-sizes { display: flex; gap: 6px; margin-top: 14px; }
 .ht-sizes span { flex: 1; text-align: center; padding: 8px 0 7px; border-radius: 9px; border: 1px dashed var(--purple); font-weight: 700; font-size: 0.95rem; position: relative; }
 .ht-sizes .last { background: var(--plum); color: var(--white); border-style: solid; border-color: var(--plum); }
-.ht-sizes .last i { position: absolute; left: 50%; top: calc(100% + 4px); transform: translateX(-50%); font-style: normal; font-size: 0.62rem; font-weight: 700; color: var(--thread); white-space: nowrap; }
-.ht-sizes .gone { color: #b8afc4; border-color: #d9d2e2; text-decoration: line-through; }
+.ht-sizes .last i { position: absolute; left: 50%; top: calc(100% + 4px); transform: translateX(-50%); font-style: normal; font-size: 0.72rem; font-weight: 700; color: var(--thread-ink); white-space: nowrap; }
+.ht-sizes .gone { color: var(--gone); border-color: #d9d2e2; text-decoration: line-through; }
 .ht-fresh { margin-top: 26px; font-size: 0.78rem; color: var(--ok); font-weight: 650; }
 .ht-btn { margin-top: 10px; background: var(--purple); color: var(--white); text-align: center; border-radius: 10px; padding: 11px; font-weight: 700; font-size: 0.92rem; }
 

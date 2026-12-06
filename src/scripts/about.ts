@@ -1,9 +1,9 @@
 // About page: Kyrgyz text, plus live pilot numbers (real shops only; demo shops excluded in the database).
 import { rpc, esc } from '../lib/api';
 import { lang } from '../i18n';
-import { applyKy, kyAbout, kyLanding } from '../lib/ky-pages';
 
-applyKy({ ...kyLanding, ...kyAbout });
+// Kyrgyz page text (~21 KB) is downloaded only by people who chose Kyrgyz.
+if (lang === 'ky') void import('../lib/ky-pages').then((m) => m.applyKy({ ...m.kyLanding, ...m.kyAbout }));
 
 type Stats = { shops: number; items: number; reservations: number; res_30d: number; picked_up: number; finished: number; since: string | null };
 

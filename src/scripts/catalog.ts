@@ -124,7 +124,15 @@ document.addEventListener('click', (ev) => {
   if (tab && lastFacets) { activeGroup = tab.dataset.sg!; drawFacets(lastFacets); return; }
   const el = (ev.target as HTMLElement).closest<HTMLElement>('[data-group], #reset, #freset, #retry, #more');
   if (!el) return;
-  if (el.id === 'more') { state.offset += PAGE; void load(false); return; }
+  if (el.id === 'more') {
+    // Ignore taps while the next page loads: a second tap used to skip a whole page.
+    const more = el as HTMLButtonElement;
+    if (more.disabled) return;
+    more.disabled = true;
+    state.offset += PAGE;
+    void load(false).finally(() => { more.disabled = false; });
+    return;
+  }
   if (el.id === 'reset' || el.id === 'freset') { state.q = state.size = state.sg = state.district = state.category = ''; ($('#q') as HTMLInputElement).value = ''; }
   else if (el.dataset.group === 'size') {
     const [g, s] = (el.dataset.value || '|').split('|');
