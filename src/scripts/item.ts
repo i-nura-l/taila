@@ -1,7 +1,7 @@
 // Product page: choose a size, reserve it, get a slip with a code.
 import { rpc, esc, money, photoUrl, qs, saveToken, sortSizes, toast, accessToken, $, BASE } from '../lib/api';
 import { t } from '../i18n';
-import { slip, emptyBox, errText, freshness, shopUrl, favButton, type Shop, type Variant, type Reservation } from '../lib/ui';
+import { slip, emptyBox, errText, freshness, shopUrl, favButton, deliveryLine, type Shop, type Variant, type Reservation } from '../lib/ui';
 import { wireFavs } from '../lib/favs';
 
 wireFavs();
@@ -50,6 +50,22 @@ function draw(): void {
       ? `<form id="reserve" novalidate>
           <label class="field"><span>${esc(t('form.name'))}</span><input class="input" name="name" autocomplete="name" required value="${esc(remembered('taila_name'))}"></label>
           <label class="field"><span>${esc(t('form.phone'))}</span><input class="input" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0555 123 456" required value="${esc(remembered('taila_phone'))}"></label>
+          ${s.delivers ? `<fieldset class="field" style="border:0;padding:0;margin:14px 0 0">
+            <span>${esc(t('dl.how'))}</span>
+            <div class="tags" role="radiogroup">
+              <label class="tag"><input type="radio" name="how" value="pickup" checked> ${esc(t('dl.pickup'))}</label>
+              <label class="tag"><input type="radio" name="how" value="delivery"> ${esc(t('dl.delivery'))}</label>
+            </div>
+          </fieldset>
+          <div id="dlv" hidden>
+            ${deliveryLine(s) ? `<p class="hint">${esc(t('dl.terms'))}: ${esc(deliveryLine(s))}</p>` : ''}
+            <label class="field"><span>${esc(t('dl.address'))}</span><input class="input" name="address" maxlength="200" autocomplete="street-address" placeholder="${esc(t('dl.address.ph'))}" value="${esc(remembered('taila_address'))}"></label>
+            <label class="field"><span>${esc(t('dl.pay'))}</span><select class="input" name="pay">
+              <option value="cash">${esc(t('dl.pay.cash'))}</option>
+              <option value="seller">${esc(t('dl.pay.seller'))}</option>
+            </select></label>
+            <p class="hint">${esc(t('dl.who'))}</p>
+          </div>` : ''}
           <label class="field"><span>${esc(t('form.note'))}</span><input class="input" name="note" maxlength="200"></label>
           <p class="error" id="err" hidden></p>
           <button class="btn block" style="margin-top:16px" type="submit">${esc(t('form.send'))}</button>
@@ -57,7 +73,8 @@ function draw(): void {
           <p class="hint">${esc(t('form.consent'))} <a href="${BASE}privacy/">${esc(t('form.privacy'))}</a></p>
         </form>`
       : `<button class="btn block" id="open" type="button">${esc(chosen ? t('item.reserve.size', { s: chosen.size }) : t('item.choose'))}</button>
-         <p class="hint">${esc(t('item.hold', { h: s.hold_hours }))}</p>`;
+         <p class="hint">${esc(t('item.hold', { h: s.hold_hours }))}</p>
+         ${s.delivers ? `<p class="hint">${esc(t('dl.badge'))}</p>` : ''}`;
 
   app.innerHTML = `<div class="item">
     <div class="gallery">${photos.map((ph, i) => `<img src="${esc(photoUrl(ph, 'l'))}" alt="${esc(p.title)}" width="600" height="800" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">`).join('')}</div>
@@ -112,6 +129,15 @@ app.addEventListener('click', async (ev) => {
   }
 });
 
+// Pickup / delivery switch: show the address fields without redrawing (keeps typed text).
+app.addEventListener('change', (ev) => {
+  const el = ev.target as HTMLInputElement;
+  if (el.name !== 'how') return;
+  const box = document.getElementById('dlv');
+  if (box) box.hidden = el.value !== 'delivery';
+  if (el.value === 'delivery') (box?.querySelector('input[name=address]') as HTMLInputElement | null)?.focus();
+});
+
 app.addEventListener('submit', async (ev) => {
   const form = (ev.target as HTMLElement).closest<HTMLFormElement>('#reserve');
   if (!form || !chosen) return;
@@ -124,11 +150,18 @@ app.addEventListener('submit', async (ev) => {
   btn.disabled = true;
   err.hidden = true;
   try {
+    const delivery = fd.get('how') === 'delivery';
+    const address = String(fd.get('address') || '').trim();
+    // Delivery fields are sent only when chosen, so a pickup call is the same as before.
     done = await rpc<Reservation>('reserve_item', {
       p_variant_id: chosen.id, p_name: name, p_phone: phone, p_note: String(fd.get('note') || ''),
+      ...(delivery ? { p_fulfilment: 'delivery', p_address: address, p_pay: String(fd.get('pay') || 'cash') } : {}),
     });
     saveToken(done.token);
-    try { localStorage.setItem('taila_name', name); localStorage.setItem('taila_phone', phone); } catch { /* private mode */ }
+    try {
+      localStorage.setItem('taila_name', name); localStorage.setItem('taila_phone', phone);
+      if (delivery) localStorage.setItem('taila_address', address);
+    } catch { /* private mode */ }
     draw();
     document.querySelector('.slip')?.scrollIntoView({ block: 'center' }); // show the code straight away
   } catch (e) {

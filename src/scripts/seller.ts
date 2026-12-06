@@ -13,10 +13,10 @@ import { demoInsights, demoReservations } from '../lib/demo-cabinet';
 import { reviewHtml, stars, type Review, type Look } from '../lib/looks';
 import { CATEGORIES, DISTRICTS, KINDS, BRAND_COLORS, TEMPLATES, statusBadge, when, errText, emptyBox, shopUrl } from '../lib/ui';
 
-type ShopRow = { id: string; slug: string; name: string; kind: string; description: string | null; district: string | null; address: string | null; phone: string | null; whatsapp: string | null; instagram: string | null; working_hours: string | null; hold_hours: number; is_published: boolean; is_demo: boolean; template: string; brand_color: string; tagline: string | null; cover_photo: string | null; logo_photo: string | null };
+type ShopRow = { id: string; slug: string; name: string; kind: string; description: string | null; district: string | null; address: string | null; phone: string | null; whatsapp: string | null; instagram: string | null; working_hours: string | null; hold_hours: number; is_published: boolean; is_demo: boolean; template: string; brand_color: string; tagline: string | null; cover_photo: string | null; logo_photo: string | null; delivers?: boolean; delivery_zones?: string | null; delivery_price?: string | null; delivery_terms?: string | null };
 type VariantRow = { id: string; size: string; color: string; sort: number; quantity: number };
 type ProductRow = { id: string; title: string; description: string | null; category: string; price: number; old_price: number | null; photos: string[]; is_active: boolean; collection: string | null; variants: VariantRow[] };
-type ResRow = { id: string; code: string; status: string; product_title: string; size: string; color: string; price: number; customer_name: string; customer_phone: string; note: string | null; expires_at: string; created_at: string };
+type ResRow = { id: string; code: string; status: string; product_title: string; size: string; color: string; price: number; customer_name: string; customer_phone: string; note: string | null; expires_at: string; created_at: string; fulfilment?: string; delivery_address?: string | null; delivery_pay?: string | null };
 type Draft = { id: string | null; title: string; description: string; category: string; price: string; old_price: string; photos: string[]; is_active: boolean; collection: string; variants: { size: string; color: string; quantity: number }[] };
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -181,7 +181,7 @@ async function loadShops(): Promise<void> {
 async function loadReservations(): Promise<void> {
   if (!shop) return;
   reservations = check(await sb.from('reservations')
-    .select('id,code,status,product_title,size,color,price,customer_name,customer_phone,note,expires_at,created_at')
+    .select('id,code,status,product_title,size,color,price,customer_name,customer_phone,note,expires_at,created_at,fulfilment,delivery_address,delivery_pay')
     .eq('shop_id', shop.id).order('created_at', { ascending: false }).limit(100)) as ResRow[];
 }
 
@@ -244,16 +244,20 @@ const loadingHtml = () => `<div class="panel"><p class="muted">${esc(t('loading'
 function resCard(r: ResRow): string {
   const wa = waNumber(r.customer_phone);
   const active = r.status === 'pending' || r.status === 'confirmed';
+  const dlv = r.fulfilment === 'delivery';
   return `<div class="row"><div class="grow">
-    <div><b style="font-size:1.1rem">${esc(r.code)}</b> ${statusBadge(r.status, 'rs')}</div>
+    <div><b style="font-size:1.1rem">${esc(r.code)}</b> ${statusBadge(r.status, 'rs')}${dlv ? ` <span class="badge">${esc(t('dl.delivery'))}</span>` : ''}</div>
     <div style="margin-top:4px">${esc(r.product_title)}, <b>${esc(r.size)}</b>${r.color ? `, ${esc(r.color)}` : ''} — ${money(r.price)}</div>
     <div class="small" style="margin-top:4px">${esc(r.customer_name)},
       <a href="tel:${esc(r.customer_phone)}">${esc(r.customer_phone)}</a>${wa ? ` (<a href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp</a>)` : ''}</div>
+    ${dlv ? `<div class="small" style="margin-top:4px">${esc(t('dl.address'))}: <b>${esc(r.delivery_address || '—')}</b>
+      (<a href="https://2gis.kg/bishkek/search/${encodeURIComponent(r.delivery_address || '')}" target="_blank" rel="noopener">2ГИС</a>)<br>
+      ${esc(t('dl.pay'))}: ${esc(t(r.delivery_pay === 'seller' ? 'dl.pay.seller' : 'dl.pay.cash'))}</div>` : ''}
     ${r.note ? `<div class="small muted">«${esc(r.note)}»</div>` : ''}
     <div class="small muted">${esc(active ? t('r.until', { d: when(r.expires_at) }) : when(r.created_at))}</div>
     ${active ? `<div class="stockline">
       ${r.status === 'pending' ? `<button class="btn small" data-res="${r.id}" data-to="confirmed">${esc(t('r.confirm'))}</button>` : ''}
-      <button class="btn small ${r.status === 'pending' ? 'ghost' : ''}" data-res="${r.id}" data-to="picked_up">${esc(t('r.picked'))}</button>
+      <button class="btn small ${r.status === 'pending' ? 'ghost' : ''}" data-res="${r.id}" data-to="picked_up">${esc(t(dlv ? 'r.delivered' : 'r.picked'))}</button>
       <button class="btn small danger" data-res="${r.id}" data-to="cancelled">${esc(t('r.cancel'))}</button>
     </div>` : ''}
   </div></div>`;
@@ -418,6 +422,12 @@ function shopHtml(): string {
     ${field(t('o.ig'), `<input class="input" id="s-ig" maxlength="40" autocapitalize="none" value="${esc(s.instagram || '')}">`)}
     ${field(t('sh.hours'), `<input class="input" id="s-hours" maxlength="80" value="${esc(s.working_hours || '')}">`)}
     ${field(t('sh.hold'), `<select class="input" id="s-hold">${options(['6', '12', '24', '48'].includes(String(s.hold_hours)) ? ['6', '12', '24', '48'] : [String(s.hold_hours), '6', '12', '24', '48'], String(s.hold_hours), (h) => h)}</select>`)}
+    <h3 style="margin-top:24px">${esc(t('dl.h'))}</h3>
+    <label class="field" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="s-dlv" ${s.delivers ? 'checked' : ''} style="width:22px;height:22px"><span style="margin:0">${esc(t('dl.on'))}</span></label>
+    <p class="hint">${esc(t('dl.on.hint'))}</p>
+    ${field(t('dl.zones'), `<input class="input" id="s-dzones" maxlength="160" value="${esc(s.delivery_zones || '')}" placeholder="${esc(t('dl.zones.ph'))}">`)}
+    ${field(t('dl.price'), `<input class="input" id="s-dprice" maxlength="80" value="${esc(s.delivery_price || '')}" placeholder="${esc(t('dl.price.ph'))}">`)}
+    ${field(t('dl.terms'), `<textarea class="input" id="s-dterms" maxlength="300" placeholder="${esc(t('dl.terms.ph'))}">${esc(s.delivery_terms || '')}</textarea>`)}
     <label class="field" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="s-pub" ${s.is_published ? 'checked' : ''} style="width:22px;height:22px"><span style="margin:0">${esc(t('sh.pub'))}</span></label>
     <button class="btn block" style="margin-top:16px" type="submit">${esc(t('sh.save'))}</button>
   </form>
@@ -819,7 +829,8 @@ document.addEventListener('submit', async (ev) => {
       return;
     }
     if (form.id === 'shopform' && shop) {
-      const patch = { name: val('#s-name'), description: val('#s-desc') || null, kind: val('#s-kind'), district: val('#s-district') || null, address: val('#s-address') || null, phone: val('#s-phone') || null, whatsapp: val('#s-wa') || null, instagram: val('#s-ig').replace(/^@/, '') || null, working_hours: val('#s-hours') || null, hold_hours: Number(val('#s-hold')), is_published: ($('#s-pub') as HTMLInputElement).checked, template: (document.querySelector<HTMLInputElement>('input[name=s-tpl]:checked')?.value || 'atelier'), brand_color: (document.querySelector<HTMLInputElement>('input[name=s-color]:checked')?.value || '#644c7d'), tagline: val('#s-tagline') || null };
+      const patch = { name: val('#s-name'), description: val('#s-desc') || null, kind: val('#s-kind'), district: val('#s-district') || null, address: val('#s-address') || null, phone: val('#s-phone') || null, whatsapp: val('#s-wa') || null, instagram: val('#s-ig').replace(/^@/, '') || null, working_hours: val('#s-hours') || null, hold_hours: Number(val('#s-hold')), is_published: ($('#s-pub') as HTMLInputElement).checked, template: (document.querySelector<HTMLInputElement>('input[name=s-tpl]:checked')?.value || 'atelier'), brand_color: (document.querySelector<HTMLInputElement>('input[name=s-color]:checked')?.value || '#644c7d'), tagline: val('#s-tagline') || null,
+        delivers: ($('#s-dlv') as HTMLInputElement).checked, delivery_zones: val('#s-dzones') || null, delivery_price: val('#s-dprice') || null, delivery_terms: val('#s-dterms') || null };
       check(await sb.from('shops').update(patch).eq('id', shop.id));
       Object.assign(shop, patch);
       toast(t('sh.saved'));
