@@ -22,5 +22,15 @@
     // Shop and item pages go through the worker first, so link previews in Telegram
     // and WhatsApp show the real shop or item. People still get the plain static page.
     "run_worker_first": ["/shop/*", "/item/*"]
+  },
+  // Preview builds for branches and pull requests (Cloudflare runs `wrangler preview` there).
+  // They use the same public values as production: the worker only reads public shop data
+  // for link previews, and the AI helper still needs a signed-in shop member.
+  "previews": {
+    "vars": {
+      "SUPABASE_URL": "https://ssewcrbyowphbrdjzucf.supabase.co",
+      "SUPABASE_KEY": "sb_publishable_L-q4iT8q8MmOfBn-mqgWYw_tyxsZb4u"
+    },
+    "ai": { "binding": "AI" }
   }
 }
