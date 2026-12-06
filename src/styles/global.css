@@ -759,3 +759,21 @@ h2, .pagehead h1, .cab-title, .grid-head h2, .looks-strip h2, .reviews h2, .sect
 .pilot-cell span { font-size: var(--fs-sm); }
 .pilot-cell i { font-style: normal; font-size: var(--fs-xs); color: var(--muted); }
 @media (min-width: 640px) { .pilot-grid { grid-template-columns: repeat(4, 1fr); } }
+
+/* What the neighbours built (front page cards, About table). Data: src/lib/region.ts */
+.rg-lead { max-width: 62ch; }
+.rg-cards { display: grid; gap: 14px; margin-top: 22px; }
+.rg-card { background: var(--mist); border-radius: var(--r-lg); padding: 20px; display: grid; gap: 8px; align-content: start; }
+.rg-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.rg-top b, .rg-name b { font-family: var(--display); font-size: 1.3rem; color: var(--plum); }
+.rg-top span, .rg-name span { font-size: var(--fs-xs); color: var(--muted); }
+.rg-scale { font-weight: 600; line-height: 1.4; }
+.rg-lesson { line-height: 1.45; }
+@media (min-width: 760px) { .rg-cards { grid-template-columns: 1fr 1fr; gap: 18px; } }
+.ab-kz { margin-top: 0; border-top: 0; }
+.rg-table { display: grid; gap: 0; margin: 14px 0 18px; border-top: 1px solid var(--line); }
+.rg-row { display: grid; gap: 8px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.rg-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.rg-lbl { display: block; font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.rg-row p { line-height: 1.45; }
+@media (min-width: 900px) { .rg-row { grid-template-columns: 1.1fr 1.4fr 1.8fr 2fr; column-gap: 20px; align-items: start; } .rg-row .fact-src { grid-column: 2 / -1; } }
