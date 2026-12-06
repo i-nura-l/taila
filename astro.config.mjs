@@ -7,4 +7,7 @@ export default defineConfig({
   base: process.env.SITE_BASE || '/',
   output: 'static',
   build: { inlineStylesheets: 'always' },
+  // es2022 allows top-level await (i18n.ts loads Kyrgyz only when chosen).
+  // Supported since Safari/iOS 15 and Chrome 89 (2021).
+  vite: { build: { target: 'es2022' } },
 });

@@ -2,9 +2,10 @@
 import { rpc } from '../lib/api';
 import { card } from '../lib/ui';
 import { wireFavs } from '../lib/favs';
-import { applyKy, kyLanding } from '../lib/ky-pages';
+import { lang } from '../i18n';
 
-applyKy(kyLanding);
+// Kyrgyz page text (~21 KB) is downloaded only by people who chose Kyrgyz.
+if (lang === 'ky') void import('../lib/ky-pages').then((m) => m.applyKy(m.kyLanding));
 wireFavs();
 
 type Item = { id: string; title: string; price: number; old_price: number | null; photo: string | null; shop_name: string; district: string | null; sizes: string[] };
