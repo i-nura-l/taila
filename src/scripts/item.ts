@@ -41,7 +41,7 @@ function draw(): void {
     // A sold-out size: tapping it asks TAILA to tell the shopper when it is back.
     if (v.qty <= 0) return `<button type="button" class="tag off" data-alert="${esc(v.id)}" title="${esc(t('alert.title'))}">${label}</button>`;
     const last = v.qty === 1 ? ` <span class="small" style="font-weight:500">&nbsp;${esc(t('item.last'))}</span>` : '';
-    return `<button type="button" class="tag" data-variant="${esc(v.id)}" aria-pressed="${chosen?.id === v.id}">${label}${last}</button>`;
+    return `<button type="button" class="tag${v.qty === 1 ? ' last' : ''}" data-variant="${esc(v.id)}" aria-pressed="${chosen?.id === v.id}">${label}${last}</button>`;
   }).join('');
 
   const action = done ? '' : !anyStock

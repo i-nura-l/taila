@@ -120,7 +120,7 @@ async function withPreview(page: Response, url: URL, env: Env, shop: string | nu
   } catch { /* keep the generic preview */ }
   if (!pv) return page;
   const img = !pv.image || pv.image.startsWith('demo/')
-    ? new URL('/icon-512.png', url).href // previews cannot show SVG drawings
+    ? new URL('/og.png', url).href // previews cannot show SVG drawings
     : `${env.SUPABASE_URL}/storage/v1/object/public/product-photos/${pv.image}`;
   const set = (attr: string, value: string) => ({ element(el: { setAttribute(n: string, v: string): void }) { el.setAttribute(attr, value); } });
   return new HTMLRewriter()
