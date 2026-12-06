@@ -2,7 +2,7 @@
 // Collections, size filter and sorting all run in the browser on that one answer.
 import { rpc, esc, sortSizes, qs, waNumber, photoUrl, $, BASE } from '../lib/api';
 import { t } from '../i18n';
-import { card, emptyBox, errText, monogram, TEMPLATES, type Shop, type Variant } from '../lib/ui';
+import { card, emptyBox, errText, monogram, deliveryLine, TEMPLATES, type Shop, type Variant } from '../lib/ui';
 import { wireFavs } from '../lib/favs';
 import { lookCard, reviewsSection, stars, type Look, type ReviewSummary } from '../lib/looks';
 
@@ -118,6 +118,7 @@ function draw(): void {
           <h2 style="font-size:1.2rem">${esc(t('about.h'))}</h2>
           <p style="margin-top:8px;max-width:60ch">${esc(s.description || t('about.none'))}</p>
           <p class="small muted" style="margin-top:10px">${esc(t('about.hold', { h: s.hold_hours }))}</p>
+          ${s.delivers ? `<p class="small" style="margin-top:6px"><b>${esc(t('dl.badge'))}</b>${deliveryLine(s) ? ` ${esc(deliveryLine(s))}` : ''}</p>` : ''}
         </div>
         <dl>
           ${s.address ? `<dt>${esc(t('slip.where'))}</dt><dd>${esc(s.address)}</dd>` : ''}

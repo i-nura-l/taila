@@ -15,6 +15,8 @@ export type Shop = {
   hold_hours: number; is_demo: boolean;
   template?: 'atelier' | 'boutique' | 'bazaar'; brand_color?: string; tagline?: string | null;
   cover_photo?: string | null; logo_photo?: string | null;
+  // Delivery (migration 0021): free text written by the seller; TAILA does no logistics.
+  delivers?: boolean; delivery_zones?: string | null; delivery_price?: string | null; delivery_terms?: string | null;
 };
 
 /** Colours a seller can pick for their shop. All are dark enough for white text on them. */
@@ -32,7 +34,13 @@ export type Reservation = {
   token: string; code: string; status: string; title: string; size: string; color: string;
   price: number; expires_at: string; created_at: string; product_id: string | null;
   photo?: string | null; shop: Shop;
+  fulfilment?: 'pickup' | 'delivery'; delivery_address?: string | null; delivery_pay?: 'cash' | 'seller' | null;
 };
+
+/** The shop's own delivery terms in one line: "Весь Бишкек · 200 сом · ...". Empty when it does not deliver. */
+export function deliveryLine(s: Shop): string {
+  return s.delivers ? [s.delivery_zones, s.delivery_price, s.delivery_terms].filter(Boolean).join(' · ') : '';
+}
 
 /** Short shop link: taila.page/aiym (served by the worker). */
 export const shopUrl = (slug: string) => `${BASE}${encodeURIComponent(slug)}`;
@@ -100,13 +108,14 @@ export function statusBadge(status: string, prefix: 'st' | 'rs' = 'st'): string 
 export function slip(r: Reservation, opts: { heading?: boolean } = {}): string {
   const s = r.shop;
   const active = r.status === 'pending' || r.status === 'confirmed';
+  const dlv = r.fulfilment === 'delivery';
   const wa = waNumber(s.whatsapp || s.phone);
-  const msg = encodeURIComponent(`Здравствуйте! Бронь ${r.code} на TAILA: ${r.title}, размер ${r.size}.`);
+  const msg = encodeURIComponent(`Здравствуйте! Бронь ${r.code} на TAILA: ${r.title}, размер ${r.size}.${dlv ? ' Доставка.' : ''}`);
   // Skip the district when the address already starts with it ("Дордой, 3-й проход").
   const where = s.address && s.district && s.address.toLowerCase().startsWith(s.district.toLowerCase())
     ? s.address : [s.district, s.address].filter(Boolean).join(', ');
   return `<div class="slip" data-token="${esc(r.token)}">
-    ${opts.heading ? `<h2>${esc(t('slip.title'))}</h2><p class="muted small" style="margin-top:4px">${esc(t('slip.say'))}</p>` : ''}
+    ${opts.heading ? `<h2>${esc(t('slip.title'))}</h2><p class="muted small" style="margin-top:4px">${esc(t(dlv ? 'slip.say.d' : 'slip.say'))}</p>` : ''}
     ${opts.heading && active && wa ? `<p class="notice" style="margin-top:10px">${esc(t('slip.next'))}</p>` : ''}
     <div class="code">${esc(r.code)}</div>
     <div>${statusBadge(r.status)}</div>
@@ -115,12 +124,15 @@ export function slip(r: Reservation, opts: { heading?: boolean } = {}): string {
       <dt>${esc(t('slip.price'))}</dt><dd>${money(r.price)}</dd>
       ${active ? `<dt>${esc(t('slip.until'))}</dt><dd>${esc(when(r.expires_at))}</dd>` : ''}
       <dt>${esc(t('slip.shop'))}</dt><dd><a href="${shopUrl(s.slug)}">${esc(s.name)}</a></dd>
+      ${dlv ? `<dt>${esc(t('dl.how'))}</dt><dd>${esc(t('dl.delivery'))}${r.delivery_address ? `: ${esc(r.delivery_address)}` : ''}</dd>
+      <dt>${esc(t('dl.pay'))}</dt><dd>${esc(t(r.delivery_pay === 'seller' ? 'dl.pay.seller' : 'dl.pay.cash'))}</dd>
+      ${deliveryLine(s) ? `<dt>${esc(t('dl.terms'))}</dt><dd>${esc(deliveryLine(s))}</dd>` : ''}` : `
       ${where ? `<dt>${esc(t('slip.where'))}</dt><dd>${esc(where)}</dd>` : ''}
-      ${s.working_hours ? `<dt>${esc(t('slip.hours'))}</dt><dd>${esc(s.working_hours)}</dd>` : ''}
+      ${s.working_hours ? `<dt>${esc(t('slip.hours'))}</dt><dd>${esc(s.working_hours)}</dd>` : ''}`}
     </dl>
     ${active ? `<div class="actions">
       ${wa ? `<a class="btn small" href="https://wa.me/${wa}?text=${msg}" target="_blank" rel="noopener">${esc(t('slip.wa'))}</a>` : ''}
-      ${s.address ? `<a class="btn small ghost" href="https://2gis.kg/bishkek/search/${encodeURIComponent(s.address)}" target="_blank" rel="noopener">${esc(t('slip.map'))}</a>` : ''}
+      ${s.address && !dlv ? `<a class="btn small ghost" href="https://2gis.kg/bishkek/search/${encodeURIComponent(s.address)}" target="_blank" rel="noopener">${esc(t('slip.map'))}</a>` : ''}
       <button class="btn small danger" data-cancel="${esc(r.token)}">${esc(t('slip.cancel'))}</button>
     </div>` : ''}
   </div>`;
