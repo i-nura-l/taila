@@ -779,3 +779,4 @@ h2, .pagehead h1, .cab-title, .grid-head h2, .looks-strip h2, .reviews h2, .sect
 .rg-lbl { display: block; font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .rg-row p { line-height: 1.45; }
 @media (min-width: 900px) { .rg-row { grid-template-columns: 1.1fr 1.4fr 1.8fr 2fr; column-gap: 20px; align-items: start; } .rg-row .fact-src { grid-column: 2 / -1; } }
+.rg-local { margin-top: 18px; max-width: 62ch; color: var(--muted); }
